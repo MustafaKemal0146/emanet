@@ -8,7 +8,7 @@
 //! Testler için her yazma adımı bir [`Kesici`]den geçer: belirli bir adımda "süreç burada
 //! öldü" hatası üretip USB'nin yazma sırasında çekilmesini taklit eder.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicI64, Ordering};
@@ -68,7 +68,7 @@ pub fn sonekli(yol: &Path, sonek: &str) -> PathBuf {
 /// Windows'ta ve desteklemeyen dosya sistemlerinde sessizce atlanır.
 pub fn klasoru_bosalt(klasor: &Path) {
     #[cfg(unix)]
-    if let Ok(f) = File::open(klasor) {
+    if let Ok(f) = fs::File::open(klasor) {
         let _ = f.sync_all();
     }
     #[cfg(not(unix))]
