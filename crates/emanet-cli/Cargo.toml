@@ -16,6 +16,7 @@ path = "src/main.rs"
 emanet-core.workspace = true
 emanet-vault.workspace = true
 zeroize.workspace = true
+rpassword.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
