@@ -1,0 +1,26 @@
+[package]
+name = "emanet-core"
+description = "Emanet kripto çekirdeği: anahtar hiyerarşisi, ikili biçimler, STREAM şifreleme"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+chacha20poly1305.workspace = true
+argon2.workspace = true
+hkdf.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
+subtle.workspace = true
+getrandom.workspace = true
+thiserror.workspace = true
+unicode-normalization.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  linux:
+    name: Linux (fmt, clippy, test, musl statik)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: x86_64-unknown-linux-musl
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2
+      - name: Biçim
+        run: cargo fmt --all -- --check
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Testler
+        run: cargo test --workspace
+      - name: Statik musl derlemesi
+        run: cargo build --release --target x86_64-unknown-linux-musl -p emanet-cli
+      - name: Statik mi?
+        run: |
+          file target/x86_64-unknown-linux-musl/release/emanet
+          file target/x86_64-unknown-linux-musl/release/emanet | grep -Eq "static(ally|-pie) linked"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emanet-linux-x86_64
+          path: target/x86_64-unknown-linux-musl/release/emanet
+
+  windows:
+    name: Windows (clippy, test, derleme)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+      - name: Testler
+        run: cargo test --workspace
+      - name: Derleme
+        run: cargo build --release -p emanet-cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emanet-windows-x86_64
+          path: target/release/emanet.exe
