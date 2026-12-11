@@ -292,7 +292,7 @@ Okuyucu tanımadığı sürüm, tür ya da takım numarasında **açık bir hata
 
 | Ofset | Boyut | Alan |
 |---|---|---|
-| 0 | 8 | Ortak başlık (tür `01`). Bayrak biti 0: kurtarma yuvası var |
+| 0 | 8 | Ortak başlık (tür `01`). Bayrak biti 0: kurtarma yuvası var. Bayrak biti 1: boyut gizleme açık |
 | 8 | 16 | Kasa kimliği (rastgele) |
 | 24 | 4 | Argon2id bellek (KiB) |
 | 28 | 4 | Argon2id tekrar sayısı |
@@ -303,7 +303,13 @@ Okuyucu tanımadığı sürüm, tür ya da takım numarasında **açık bir hata
 | 184 | 72 | **Kurtarma yuvası** (yalnızca bayrak biti 0 açıksa): nonce (24) + sarılmış MK (32) + etiket (16) |
 
 - Kurtarma yuvası olan başlık 256 bayt, olmayan 184 bayttır.
-- Her iki yuvanın AAD'si başlığın ilk 112 baytıdır. Kasa kimliği, parametreler ya da tuz değişirse yuvalar açılmaz.
+- **Şifre yuvasının** AAD'si başlığın ilk 112 baytıdır. Kasa kimliği, parametreler ya da tuz değişirse yuva açılmaz.
+- **Kurtarma yuvasının** AAD'si yalnızca ilk 24 bayttır (ortak başlık + kasa kimliği). İki AAD'de de bayrak
+  biti 0 (kurtarma yuvası var) sıfır sayılır; yuvanın varlığı zaten başlığın uzunluğundan bellidir.
+  *Neden (uygulama sırasında düzeltildi):* şifre değişince tuz da değişir. Kurtarma yuvasının AAD'si tuzu
+  içerseydi, şifre değiştirmek kurtarma anahtarını bilmeden mümkün olmazdı. Aynı nedenle kurtarma anahtarı
+  eklemek ya da kaldırmak şifre yuvasına dokunmaz. Boyut gizleme biti iki AAD'de de vardır ve kurulumda
+  belirlenir, sonradan değişmez.
 - Başlığın birebir kopyası `kasa.emanet.yedek` olarak tutulur. Yedek ek bir güvenlik riski değildir (aynı
   yuvaları içerir) ama başlık bozulursa kasayı kurtarır. Açılışta ikisi karşılaştırılır; biri bozuksa diğerinden
   onarılır.
