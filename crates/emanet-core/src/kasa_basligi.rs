@@ -73,7 +73,8 @@ impl std::fmt::Debug for KasaBasligi {
     }
 }
 
-fn sar(kek: &Anahtar32, mk: &AnaAnahtar, aad: &[u8]) -> Sonuc<[u8; YUVA_UZUNLUK]> {
+/// 32 baytlık bir anahtarı KEK ile sarar: `nonce(24) ‖ şifreli(32) ‖ etiket(16)`.
+pub fn sar(kek: &Anahtar32, mk: &AnaAnahtar, aad: &[u8]) -> Sonuc<[u8; YUVA_UZUNLUK]> {
     let nonce: [u8; 24] = rastgele::dizi()?;
     let sifreleyici = XChaCha20Poly1305::new(Key::from_slice(kek.baytlar()));
     let mut tampon = Zeroizing::new(*mk.baytlar());
@@ -87,7 +88,8 @@ fn sar(kek: &Anahtar32, mk: &AnaAnahtar, aad: &[u8]) -> Sonuc<[u8; YUVA_UZUNLUK]
     Ok(yuva)
 }
 
-fn ac(kek: &Anahtar32, yuva: &[u8; YUVA_UZUNLUK], aad: &[u8]) -> Sonuc<AnaAnahtar> {
+/// [`sar`] ile sarılmış anahtarı açar; tutmazsa [`Hata::YanlisSifre`].
+pub fn ac(kek: &Anahtar32, yuva: &[u8; YUVA_UZUNLUK], aad: &[u8]) -> Sonuc<AnaAnahtar> {
     let sifreleyici = XChaCha20Poly1305::new(Key::from_slice(kek.baytlar()));
     let mut tampon = Zeroizing::new([0u8; 32]);
     tampon.copy_from_slice(&yuva[24..56]);

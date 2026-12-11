@@ -12,6 +12,7 @@ repository.workspace = true
 emanet-core.workspace = true
 zeroize.workspace = true
 thiserror.workspace = true
+unicode-normalization.workspace = true
 
 [dev-dependencies]
 proptest.workspace = true
