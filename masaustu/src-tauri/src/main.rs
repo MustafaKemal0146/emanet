@@ -266,7 +266,7 @@ async fn program_ekle(k: State<'_, Kabuk>, sistem: Sistem) -> Sonuc<Vec<ProgramD
         if !var {
             return Err(UygulamaHatasi::yeni(
                 "bulunamadi",
-                "bu pakette o sistemin programı yok; Releases sayfasındaki ortak paketi kullan",
+                "bu pakette o sistemin programı yok; Releases sayfasından birleşik paketi indir",
             ));
         }
         usb::hazirla(&usb_kok, &kaynak, &[sistem])?;

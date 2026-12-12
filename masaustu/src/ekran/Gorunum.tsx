@@ -469,17 +469,17 @@ export function Gorunum({ v }: { v: any }) {
                         {"Kasa hangi sistemlerde açılsın?"}
                       </h1>
                       <p style={{margin: "6px 0 0", fontSize: "14px", color: "#44546B"}}>
-                        {"Seçtiğin programlar USB'ye kopyalanır. Aynı kasa ikisinde de açılır, sonradan diğerini de ekleyebilirsin."}
+                        {v.sysIntro}
                       </p>
                     </div>
                     {" "}
                     <div style={{display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "12px"}}>
                       {" "}
-                      <label style={{display: "flex", gap: "14px", padding: "18px", borderRadius: "12px", border: `1.5px solid ${v.winBd}`, background: v.winBg, cursor: "pointer"}}>
+                      <label aria-disabled={v.winDis ? "true" : "false"} title={v.winDis ? v.winNote : undefined} style={{display: "flex", gap: "14px", padding: "18px", borderRadius: "12px", border: `1.5px ${v.winDis ? "dashed" : "solid"} ${v.winBd}`, background: v.winBg, cursor: v.winDis ? "not-allowed" : "pointer"}}>
                         {" "}
-                        <input type="checkbox" checked={v.win} onChange={v.togWin} style={{accentColor: "#1D5BD8", width: "18px", height: "18px", margin: "2px 0 0"}} />
+                        <input type="checkbox" checked={v.win} disabled={v.winDis} onChange={v.togWin} style={{accentColor: "#1D5BD8", width: "18px", height: "18px", margin: "2px 0 0"}} />
                         {" "}
-                        <span style={{display: "flex", flexDirection: "column", gap: "4px"}}>
+                        <span style={{display: "flex", flexDirection: "column", gap: "4px", opacity: v.winDis ? 0.62 : 1}}>
                           <span style={{fontSize: "15px", fontWeight: "600"}}>
                             {"Windows"}
                           </span>
@@ -493,11 +493,11 @@ export function Gorunum({ v }: { v: any }) {
                         {" "}
                       </label>
                       {" "}
-                      <label style={{display: "flex", gap: "14px", padding: "18px", borderRadius: "12px", border: `1.5px solid ${v.linBd}`, background: v.linBg, cursor: "pointer"}}>
+                      <label aria-disabled={v.linDis ? "true" : "false"} title={v.linDis ? v.linNote : undefined} style={{display: "flex", gap: "14px", padding: "18px", borderRadius: "12px", border: `1.5px ${v.linDis ? "dashed" : "solid"} ${v.linBd}`, background: v.linBg, cursor: v.linDis ? "not-allowed" : "pointer"}}>
                         {" "}
-                        <input type="checkbox" checked={v.lin} onChange={v.togLin} style={{accentColor: "#1D5BD8", width: "18px", height: "18px", margin: "2px 0 0"}} />
+                        <input type="checkbox" checked={v.lin} disabled={v.linDis} onChange={v.togLin} style={{accentColor: "#1D5BD8", width: "18px", height: "18px", margin: "2px 0 0"}} />
                         {" "}
-                        <span style={{display: "flex", flexDirection: "column", gap: "4px"}}>
+                        <span style={{display: "flex", flexDirection: "column", gap: "4px", opacity: v.linDis ? 0.62 : 1}}>
                           <span style={{fontSize: "15px", fontWeight: "600"}}>
                             {"Linux"}
                           </span>

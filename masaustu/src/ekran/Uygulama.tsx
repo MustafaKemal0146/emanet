@@ -1007,7 +1007,7 @@ export class Uygulama extends Component<object, S> {
             const yeni = await api.programEkle(s);
             self.setState({ paket: yeni });
             const var_ = yeni.some((x) => x.sistem === s && (x.uygulama || x.komut_satiri));
-            self.say(var_ ? (s === "windows" ? "Windows" : "Linux") + " programı USB'ye kopyalandı." : "Bu pakette o sistemin programı yok. Releases sayfasındaki tam paketi kullan.");
+            self.say(var_ ? (s === "windows" ? "Windows" : "Linux") + " programı USB'ye kopyalandı." : "Bu pakette o sistemin programı yok. Releases sayfasından birleşik paketi indir.");
             void self.yenile();
           } catch (e) { self.say(hataYap(e).mesaj); }
         },
@@ -1048,14 +1048,18 @@ export class Uygulama extends Component<object, S> {
       isKilit: scr === "kilit", isKilitli: scr === "kilitli", isKurtar: scr === "kurtar",
       drives, noDrives: !st.klasorModu && !st.drives.length, fatWarn: !!sec && sec.fat32 && !sec.kasa_var, refreshDrives: () => void self.suruculeriYenile(true),
       win: st.win && winVar, lin: st.lin && linVar,
-      togWin: () => { if (winVar) self.setState({ win: !st.win }); else self.say("Bu pakette Windows programı yok."); },
-      togLin: () => { if (linVar) self.setState({ lin: !st.lin }); else self.say("Bu pakette Linux programı yok."); },
+      togWin: () => { if (winVar) self.setState({ win: !st.win }); else self.say("Bu pakette Windows programı yok. İkisini birden kurmak için birleşik paketi indir."); },
+      togLin: () => { if (linVar) self.setState({ lin: !st.lin }); else self.say("Bu pakette Linux programı yok. İkisini birden kurmak için birleşik paketi indir."); },
       noProg: (winVar || linVar) && !(st.win && winVar) && !(st.lin && linVar),
-      winBd: st.win && winVar ? "#1D5BD8" : "#D8E3F3", winBg: st.win && winVar ? "#F2F7FF" : "#fff", linBd: st.lin && linVar ? "#1D5BD8" : "#D8E3F3", linBg: st.lin && linVar ? "#F2F7FF" : "#fff",
-      winNote: winVar ? "Windows 10 (22H2) ve Windows 11 · yaklaşık 150 MB" : "Bu pakette yok; sonra Bakım bölümünden eklenebilir",
-      winNoteC: winVar ? "#5A6A80" : "#6B3A06",
-      linNote: linVar ? "Arch, Ubuntu, Fedora ve diğerleri · kurulum gerekmez" : "Bu pakette yok; sonra Bakım bölümünden eklenebilir",
-      linNoteC: linVar ? "#5A6A80" : "#6B3A06",
+      winBd: st.win && winVar ? "#1D5BD8" : "#D8E3F3", winBg: !winVar ? "#F3F5F8" : st.win ? "#F2F7FF" : "#fff", linBd: st.lin && linVar ? "#1D5BD8" : "#D8E3F3", linBg: !linVar ? "#F3F5F8" : st.lin ? "#F2F7FF" : "#fff",
+      winNote: winVar ? "Windows 10 (22H2) ve Windows 11 · yaklaşık 150 MB" : "Bu pakette Windows programı yok. İkisini birden kurmak için birleşik paketi indir.",
+      winNoteC: winVar ? "#5A6A80" : "#7A5A1F",
+      winDis: !winVar, linDis: !linVar,
+      sysIntro: winVar && linVar
+        ? "Seçtiğin programlar USB'ye kopyalanır. Aynı kasa ikisinde de açılır, sonradan diğerini de ekleyebilirsin."
+        : "Bu paket yalnız " + (winVar ? "Windows" : "Linux") + " programını taşıyor. Aynı kasayı iki sistemde de açmak istersen Releases sayfasından birleşik paketi indir.",
+      linNote: linVar ? "Arch, Ubuntu, Fedora ve diğerleri · kurulum gerekmez" : "Bu pakette Linux programı yok. İkisini birden kurmak için birleşik paketi indir.",
+      linNoteC: linVar ? "#5A6A80" : "#7A5A1F",
       usbRoot,
       p1: st.p1, p2: st.p2,
       onP1: (e: any) => { self.setState({ p1: e.target.value }); self.guclendir("guc1", e.target.value); },
