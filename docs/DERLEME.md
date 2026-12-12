@@ -108,9 +108,98 @@ Bilinen durumlar:
 
 ## Windows (10 22H2 / 11)
 
-Windows adımları ayrıca eklenecek. Kısaca: Visual Studio Build Tools (C++),
-rustup, Node.js LTS; ardından `cargo build --release -p emanet-cli` ve
-`cd masaustu && npm ci && npx tauri build --no-bundle`.
+Komutlar **PowerShell** içindir (Başlat → "PowerShell" yazın; Windows Terminal da olur).
+
+### 1. Araçlar (bir kez)
+
+```powershell
+winget install --id Git.Git -e
+winget install --id GitHub.cli -e
+winget install --id OpenJS.NodeJS.LTS -e
+winget install --id Rustlang.Rustup -e
+winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+```
+
+Son komut Visual Studio C++ derleme araçlarını ve Windows SDK'yı kurar (birkaç GB,
+10-20 dakika). Bitince **PowerShell'i kapatıp yeniden açın**, sonra:
+
+```powershell
+rustup default stable-msvc
+cargo --version; node --version; gh --version
+```
+
+WebView2: Windows 11'de hazır gelir, güncel Windows 10 22H2'de de Edge ile birlikte gelir.
+Uygulama açılmazsa: `winget install --id Microsoft.EdgeWebView2Runtime -e`
+
+### 2. Kaynağı indir
+
+```powershell
+gh auth status          # giriş yoksa: gh auth login
+cd $HOME
+gh repo clone MustafaKemal0146/emanet -- -b demo
+cd emanet
+```
+
+### 3. Derle
+
+```powershell
+powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1 2>&1 | Tee-Object -FilePath derleme.log
+```
+
+Betik sırasıyla şunları yapar:
+
+1. Komut satırı: `cargo build --release --locked -p emanet-cli`
+2. Masaüstü: `cd masaustu; npm ci; npx tauri build --no-bundle`
+3. İkisini `cikti\Emanet\windows\` altına koyar, `cikti\SHA256SUMS-windows.txt` yazar.
+
+`-ExecutionPolicy Bypass` yalnızca bu komut için geçerlidir, sistem ayarını değiştirmez.
+
+### 4. Dene
+
+```powershell
+cd cikti\Emanet\windows
+.\emanet.exe --surum
+$k = "$env:TEMP\emanet-deneme"
+Remove-Item -Recurse -Force $k -ErrorAction SilentlyContinue
+'deneme-sifresi-123' | .\emanet.exe --kasa $k --sifre-stdin kur
+'merhaba emanet' | Set-Content "$env:TEMP\not.txt"
+'deneme-sifresi-123' | .\emanet.exe --kasa $k --sifre-stdin ekle "$env:TEMP\not.txt"
+'deneme-sifresi-123' | .\emanet.exe --kasa $k --sifre-stdin listele
+'deneme-sifresi-123' | .\emanet.exe --kasa $k --sifre-stdin oku /not.txt
+'yanlis' | .\emanet.exe --kasa $k --sifre-stdin listele; "çıkış kodu: $LASTEXITCODE"   # 3 beklenir
+$env:EMANET_KASA = $k; .\EmanetKasa.exe
+```
+
+Uygulamada `deneme-sifresi-123` ile kilidi açın, `not.txt` görünmeli. Not: Windows
+PowerShell 5.1 boruyla gönderilen Türkçe karakterleri bozabilir; deneme şifresini bu yüzden
+ASCII seçtik. Gerçek kasada şifre uygulamadan ya da `emanet` sorduğunda klavyeden girilir.
+
+Özetleri görmek için: `Get-FileHash .\emanet.exe, .\EmanetKasa.exe -Algorithm SHA256`
+
+Temizlik: `Remove-Item Env:EMANET_KASA; Remove-Item -Recurse -Force $k, "$env:TEMP\not.txt"`
+
+### WebView2 klasörü ne oluyor?
+
+Yerel derlemede `webview2\` klasörü eklenmez (GitHub'daki `WEBVIEW2_SABIT_URL` /
+`WEBVIEW2_SABIT_SHA256` değişkenleri yalnızca Actions'ta kullanılır). Bu durumda
+`EmanetKasa.exe` bilgisayarda kurulu WebView2'yi kullanır; Windows 10/11'de çalışır.
+Sabit sürümlü WebView2 eklemek isterseniz Microsoft'un "Fixed Version" .cab dosyasını
+indirip betiğe verin:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1 -WebView2Cab C:\yol\webview2.cab -WebView2Sha256 <özet>
+```
+
+### Hata olursa
+
+`Get-Content derleme.log -Tail 30` çıktısına bakın.
+
+| Belirti | Çözüm |
+|---|---|
+| `cargo` / `npm.cmd` bulunamadı | Kurulumdan sonra PowerShell'i kapatıp açın |
+| `link.exe not found` / `LNK1181` / Windows SDK hatası | Build Tools komutunu tekrar çalıştırın; "C++ derleme araçları" iş yükü kurulu olmalı |
+| `running scripts is disabled` | Komutu yukarıdaki gibi `-ExecutionPolicy Bypass` ile çalıştırın |
+| Uygulama açılıyor, pencere boş ya da hiç açılmıyor | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
 
 ---
 
