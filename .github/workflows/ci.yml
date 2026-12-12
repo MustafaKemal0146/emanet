@@ -73,6 +73,6 @@ jobs:
         env:
           RUSTFLAGS: ""
         run: |
-          for t in $(cargo fuzz list); do
-            cargo fuzz run "$t" -- -max_total_time=30 -rss_limit_mb=2048
+          for t in $(cargo +nightly fuzz list); do
+            cargo +nightly fuzz run "$t" -- -max_total_time=30 -rss_limit_mb=2048
           done
