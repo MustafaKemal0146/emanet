@@ -258,12 +258,13 @@ fn varsayilan_kasa() -> PathBuf {
 
 fn calistir(argumanlar: impl IntoIterator<Item = String>) -> Result<(), Hata> {
     let mut a = Argumanlar::ayristir(argumanlar).map_err(Hata::Kullanim)?;
-    if a.bayrak("--yardim") || a.konumsal.is_empty() {
-        print!("{YARDIM}");
+    // Sürüm, komut verilmeden de sorulabilsin: `emanet --surum` / `emanet --version`.
+    if a.bayrak("--surum") | a.bayrak("--version") | a.bayrak("-V") {
+        println!("emanet {}", env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
-    if a.bayrak("--surum") {
-        println!("emanet {}", env!("CARGO_PKG_VERSION"));
+    if a.bayrak("--yardim") | a.bayrak("--help") | a.bayrak("-h") || a.konumsal.is_empty() {
+        print!("{YARDIM}");
         return Ok(());
     }
     let mut b = Baglam {

@@ -316,6 +316,13 @@ fn kullanim_hatalari() {
     // Kasa yokken açılış hata verir, şifre sormaz.
     assert_eq!(calistir(&kasa, "", &["listele"]).status.code(), Some(1));
     assert!(calistir(&kasa, "", &["--yardim"]).status.success());
+    // Sürüm, komut olmadan da yazılır.
+    for b in ["--surum", "--version", "-V"] {
+        let o = calistir(&kasa, "", &[b]);
+        assert!(o.status.success());
+        let cikti = String::from_utf8(o.stdout).unwrap();
+        assert!(cikti.starts_with("emanet "), "{b}: {cikti}");
+    }
 }
 
 /// USB çekme testinin otomatik benzeri: yazan süreç rastgele anlarda öldürülür (USB çekilince

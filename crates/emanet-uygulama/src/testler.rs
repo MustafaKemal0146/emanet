@@ -209,7 +209,9 @@ fn dosya_islemleri_ve_ayrilmis_klasor() {
     assert!(u.sil(&["/.emanet".into()]).is_err());
 
     // Aynı dosya üstüne yazma kapalıyken atlanır.
-    let r = u.ekle("/", std::slice::from_ref(&a), false, &mut |_| {}).unwrap();
+    let r = u
+        .ekle("/", std::slice::from_ref(&a), false, &mut |_| {})
+        .unwrap();
     assert_eq!(r.atlanan, ["/rapor.txt"]);
     let r = u.ekle("/", &[a], true, &mut |_| {}).unwrap();
     assert_eq!(r.eklenen, ["/rapor.txt"]);

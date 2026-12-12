@@ -270,6 +270,8 @@ katmanı satır satır gözden geçirilir.
 <details>
 <summary><b>Kaynaktan derleme</b></summary>
 
+Adım adım sürüm derlemesi (Arch, Ubuntu 22.04 konteyneri, deneme komutları): [docs/DERLEME.md](docs/DERLEME.md)
+
 Gerekenler: kararlı Rust (`rustup`), masaüstü uygulaması için ayrıca Node.js 22.
 
 **Komut satırı ve testler:**
