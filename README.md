@@ -7,25 +7,29 @@
 </p>
 
 <p align="center">
-  <img alt="Durum: tasarım aşaması" src="https://img.shields.io/badge/durum-tasar%C4%B1m%20a%C5%9Famas%C4%B1-e5a23a">
-  <img alt="Linux ve Windows" src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows-20c497">
-  <img alt="Rust" src="https://img.shields.io/badge/Rust-%C3%A7ekirdek-orange">
+  <img alt="Durum: geliştirme sürümü" src="https://img.shields.io/badge/durum-geli%C5%9Ftirme%20s%C3%BCr%C3%BCm%C3%BC-e5a23a">
+  <img alt="Windows 10/11 ve Linux" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux-20c497">
+  <img alt="Rust ve Tauri" src="https://img.shields.io/badge/Rust%20%2B%20Tauri-masa%C3%BCst%C3%BC-orange">
   <img alt="İnternet gerekmez" src="https://img.shields.io/badge/internet-gerekmez-2ea44f">
   <img alt="Lisans: AGPL-3.0" src="https://img.shields.io/badge/lisans-AGPL--3.0-blue">
 </p>
 
 <p align="center">
   <a href="#emanet-nedir">Emanet nedir?</a> ·
-  <a href="#neler-yapacak">Neler yapacak?</a> ·
+  <a href="#ekran-görüntüleri">Ekranlar</a> ·
+  <a href="#neler-yapar">Neler yapar?</a> ·
   <a href="#nasıl-korur">Nasıl korur?</a> ·
   <a href="#neyi-korumaz">Neyi korumaz?</a> ·
   <a href="#neden-emanet">Neden Emanet?</a> ·
+  <a href="#nasıl-indirilir">İndirme</a> ·
   <a href="#durum-ve-yol-haritası">Durum</a> ·
   <a href="#geliştiriciler-için">Geliştiriciler</a>
 </p>
 
-> 🚧 **Emanet şu an tasarım aşamasında.** Bu sayfa planlanan ilk sürümü anlatır; henüz indirilebilir bir
-> sürüm yok. Bütün kararlar ve gerekçeleri [tasarım belgesinde](docs/TASARIM.md).
+> 🚧 **Emanet geliştirme aşamasında.** Şifreleme çekirdeği, komut satırı ve masaüstü uygulaması yazıldı ve
+> Linux'ta gerçek bir kasayla denendi; Windows denemeleri sürüyor. Henüz indirilebilir bir sürüm yok, ilk sürüm
+> [Releases](https://github.com/MustafaKemal0146/emanet/releases) sayfasına gelecek. Bütün kararlar ve
+> gerekçeleri [tasarım belgesinde](docs/TASARIM.md).
 
 ---
 
@@ -53,16 +57,38 @@ görünen şifreli dosyalar kalır.
 
 ---
 
-## Neler yapacak?
+## Ekran görüntüleri
 
 <p align="center">
-  <img src="docs/assets/ozellikler.svg" alt="Planlanan ilk sürüm: şifresiz açılmaz, internet istemez, Linux ve Windows, açık kopya bırakmaz, yanlış şifre kilidi, kurtarma anahtarı" width="100%">
+  <img src="docs/assets/ekran/kilit.png" alt="Kilit ekranı: kasa şifresi sorulur, şifreli ızgara motifli sol panel" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/ekran/genel-bakis.png" alt="Genel bakış: kasa durumu, güvenlik göstergesi, kasadaki veri ve boş alan"></td>
+    <td width="50%"><img src="docs/assets/ekran/goruntuleyici.png" alt="Uygulama içi görüntüleyici: PDF dosyası yalnızca bellekte açık, diske yazılmadı"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Genel bakış: kasanın durumu ve yedi güvenlik kontrolü</sub></td>
+    <td align="center"><sub>Görüntüleyici: dosya yalnızca bellekte açılır, diske yazılmaz</sub></td>
+  </tr>
+</table>
+
+<sub>Linux'ta deneme kasasıyla alınmıştır; geliştirme sürümüdür, son hâli değişebilir.</sub>
+
+---
+
+## Neler yapar?
+
+<p align="center">
+  <img src="docs/assets/ozellikler.svg" alt="İlk sürüm: şifresiz açılmaz, internet istemez, Linux ve Windows, açık kopya bırakmaz, yanlış şifre kilidi, kurtarma anahtarı" width="100%">
 </p>
 
 ### 🔐 Kasa kur
 USB'yi seçersin, şifreni iki kez yazarsın. Emanet şifrenin ne kadar güçlü olduğunu söyler; zayıfsa açıkça
 uyarır ama seni zorlamaz. USB'ye hangi programın konacağını seçersin: Windows, Linux ya da ikisi. Sonradan
-eksik olanı eklemek de mümkün.
+eksik olanı eklemek de mümkün. Kurtarma anahtarını yazdırabilir, panoya kopyalayabilir ya da sistemin kendi
+"Kaydet" penceresiyle istediğin yere dosya olarak kaydedebilirsin.
 
 ### 📂 Dosya ekle, aç, dışa aktar
 Dosyaları pencereye sürükle bırak; Emanet onları parça parça şifreleyip kasaya koyar. Metin, resim ve PDF
@@ -72,7 +98,12 @@ dosyanın bilgisayara şifresiz kaydedileceğini açıkça söyler.
 
 ### 🐧 Linux ve 🪟 Windows
 Kasa biçimi iki sistemde birebir aynıdır. USB exFAT biçimindeyse ikisinde de hiçbir şey kurmadan okunur ve
-yazılır. macOS sonraki etapta.
+yazılır. Hedeflenen sistemler: **Windows 10 (22H2)**, **Windows 11** ve 64 bit **Linux** dağıtımları
+(Arch, Ubuntu, Debian, Fedora…). macOS sonraki etapta.
+
+### ⌨️ Komut satırı
+Masaüstü uygulamasının yaptığı her şey `emanet` komutuyla da yapılır. Linux sürümü statik derlenir; masaüstü
+uygulaması açılmayan bir bilgisayarda bile kasaya ulaşırsın.
 
 ### ⏳ Yanlış şifre kilidi
 Art arda 5 yanlış denemeden sonra 5 dakika, sonra 10, sonra 20 dakika beklersin; sonrasında süre ikiye katlanarak en çok 60 dakikaya çıkar. USB'yi bulup birkaç tahmin
@@ -137,6 +168,28 @@ Ayrıntılı tehdit modeli: [tasarım belgesi, bölüm 3](docs/TASARIM.md#3-tehd
 
 ---
 
+## Nasıl indirilir?
+
+> İlk sürüm henüz yayımlanmadı. Yayımlandığında [Releases](https://github.com/MustafaKemal0146/emanet/releases)
+> sayfasında şu dosyalar olacak; her birinin SHA-256 özeti `SHA256SUMS.txt` içinde verilecek.
+
+| Dosya | İçinde |
+|---|---|
+| `Emanet-…-windows-x86_64.zip` | `EmanetKasa.exe` (masaüstü), `emanet.exe` (komut satırı), `webview2\` (Microsoft WebView2, sabit sürüm) |
+| `Emanet-…-linux-x86_64.tar.gz` | `EmanetKasa.AppImage` (masaüstü), `emanet` (statik komut satırı) |
+| `Emanet-…-ikisi-birden.zip` | İkisi birlikte; aynı USB hem Windows'ta hem Linux'ta açılsın istiyorsan bunu indir |
+
+**İlk kurulum:** arşivi bilgisayarına aç, `EmanetKasa`'yı çalıştır ve "Yeni kasa kur" adımlarını izle. Emanet
+seçtiğin USB'ye kasayı ve programları kopyalar. Bundan sonra USB'yi hangi bilgisayara takarsan tak,
+`Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/EmanetKasa.AppImage` yeterli.
+
+- **Windows:** kurulum ve yönetici izni gerekmez. WebView2 paketin içinde geldiği için Windows paketi yaklaşık
+  150 MB'tır; WebView2 klasörü yoksa program bilgisayarda kurulu WebView2'yi kullanır. İmzasız olduğundan ilk açılışta SmartScreen uyarı verebilir; "Ek bilgi → Yine de çalıştır".
+- **Linux:** AppImage'a çalıştırma izni ver (`chmod +x EmanetKasa.AppImage`). FUSE yoksa
+  `./EmanetKasa.AppImage --appimage-extract-and-run` ile de açılır.
+
+---
+
 ## Neden Emanet?
 
 Taşınabilir şifreleme için iyi araçlar zaten var. Emanet'in hedefi şu dördünü **aynı anda** sunmak:
@@ -165,11 +218,12 @@ hatanın tersidir: çözülmüş veri diske yazılmaz, şifreden anahtar güncel
 
 | Aşama | İçerik | Durum |
 |---|---|---|
-| 1 | Tasarım belgesi: tehdit modeli, dosya biçimi, kriptografi, USB düzeni | 🟡 Taslak, onay bekliyor |
-| 2 | Kasa çekirdeği + komut satırı + testler (test vektörleri, bozulma, USB çekme, Linux ↔ Windows) | ⏳ Sırada |
-| 3 | Arayüz tasarım sistemi ve tıklanabilir maket; **onaydan önce arayüz kodu yazılmaz** | ⏳ |
-| 4 | Tauri arayüzü (Linux + Windows) | ⏳ |
-| 5 | Sanal sürücü (isteğe bağlı, v2) | ⏳ |
+| 1 | Tasarım belgesi: tehdit modeli, dosya biçimi, kriptografi, USB düzeni | ✅ |
+| 2 | Kasa çekirdeği + komut satırı + testler (test vektörleri, kurcalama, bulanıklaştırma, USB çekme) | ✅ Testler yeşil; gerçek USB çekme denemesi bekliyor |
+| 3 | Arayüz tasarım sistemi ve tıklanabilir maket | ✅ Onaylandı |
+| 4 | Tauri masaüstü uygulaması (Linux + Windows) | 🟡 Linux'ta denendi, Windows denemesi sürüyor |
+| 5 | İlk sürüm paketleri (Windows zip + WebView2, Linux AppImage + statik komut satırı) | 🟡 Derleme akışı hazır, yayımlanmadı |
+| 6 | Sanal sürücü (isteğe bağlı, v2) | ⏳ |
 | — | macOS | ⏳ Sonraki etap |
 
 **Arayüz hedefi:** kurumsal bir güvenlik ürününün ciddiyetinde, ama ilk kez kullanan birinin de yardım almadan
@@ -187,21 +241,71 @@ Emanet'i kullanmak için bu bölümü okuman gerekmez.
 Rust çalışma alanı; bağımlılık yönü yukarıdan aşağıya:
 
 ```
-emanet-gui (Tauri)      emanet-cli
-        \                 /
-          emanet-vault            emanet-drive (en son)
-               │                        │
-          emanet-core ◀─────────────────┘
+masaustu/ (Tauri + React)        emanet-cli
+          │                          │
+   emanet-uygulama                   │
+          └────────────┬─────────────┘
+                 emanet-vault ── emanet-platform
+                       │
+                  emanet-core
 ```
 
 - **`emanet-core`:** kripto, anahtar hiyerarşisi, ikili biçimler, parçalı şifreleme. Dosya sistemini bilmez.
 - **`emanet-vault`:** kasa işlemleri, atomik yazma, onarım taraması, yanlış şifre sayacı.
-- **`emanet-cli`:** komut satırı (`kur`, `ac`, `ekle`, `listele`, `disa-aktar`, `sifre`, `onar`).
-- **`emanet-gui`:** Tauri arayüzü, maket onayından sonra.
-- **`emanet-drive`:** Linux FUSE, Windows WinFsp; karar verilirse, en son.
+- **`emanet-platform`:** işletim sistemine özel sertleştirme (anahtar belleğini kilitleme, çekirdek dökümünü
+  kapatma). `unsafe` kod yalnızca bu crate'te bulunur.
+- **`emanet-cli`:** komut satırı (`kur`, `listele`, `ekle`, `disa-aktar`, `oku`, `sifre`, `kurtar`, `onar`…;
+  tam liste `emanet --help`).
+- **`emanet-uygulama`:** masaüstü arayüzünün kullandığı hizmet katmanı (kurulum, açma, dosya işlemleri, USB
+  hazırlama, ayarlar).
+- **`masaustu/`:** Tauri v2 kabuğu ve React arayüzü. Şifreleme JavaScript'te yapılmaz; anahtarlar Rust
+  tarafında kilitli bellekte kalır, arayüz yalnızca dosya adlarını ve açtığın dosyanın içeriğini görür.
+- **Sanal sürücü** (Linux FUSE, Windows WinFsp): karar verilirse, v2'de.
 
 Kriptografik yapı taşları kendimiz yazılmaz; RustCrypto kütüphaneleri kullanılır. Bizim yazdığımız birleştirme
 katmanı satır satır gözden geçirilir.
+
+</details>
+
+<details>
+<summary><b>Kaynaktan derleme</b></summary>
+
+Gerekenler: kararlı Rust (`rustup`), masaüstü uygulaması için ayrıca Node.js 22.
+
+**Komut satırı ve testler:**
+
+```bash
+cargo test --workspace
+cargo build --release -p emanet-cli                 # target/release/emanet
+```
+
+Linux'ta statik komut satırı:
+
+```bash
+rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl -p emanet-cli
+```
+
+**Masaüstü uygulaması**, Linux'ta önce WebKitGTK:
+
+```bash
+# Arch
+sudo pacman -S --needed webkit2gtk-4.1 gtk3 librsvg base-devel
+# Ubuntu / Debian
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev
+```
+
+Sonra (Windows'ta da aynı komutlar; WebView2 Windows 11'de hazır gelir, güncel Windows 10'da da çoğunlukla kuruludur):
+
+```bash
+cd masaustu
+npm ci
+npx tauri dev                          # geliştirme
+npx tauri build --no-bundle            # src-tauri/target/release/EmanetKasa
+npx tauri build --bundles appimage     # yalnız Linux: AppImage
+```
+
+Geliştirirken kasa klasörünü elle vermek için `EMANET_KASA=/yol/Emanet/kasa npx tauri dev`.
 
 </details>
 
@@ -228,8 +332,13 @@ Ayrıntı ve gerekçeler: [docs/TASARIM.md](docs/TASARIM.md#4-kriptografi).
 USB/
 ├─ BENİOKU.txt
 └─ Emanet/
-   ├─ windows/emanet.exe
-   ├─ linux/emanet               (musl ile statik derlenmiş)
+   ├─ windows/
+   │  ├─ EmanetKasa.exe          masaüstü uygulaması
+   │  ├─ emanet.exe              komut satırı
+   │  └─ webview2/               Microsoft WebView2 (sabit sürüm, paketle gelir)
+   ├─ linux/
+   │  ├─ EmanetKasa.AppImage     masaüstü uygulaması
+   │  └─ emanet                  komut satırı (musl ile statik derlenmiş)
    └─ kasa/
       ├─ kasa.emanet             kasa başlığı (tuz, Argon2id ayarları, şifreli ana anahtar)
       ├─ kasa.emanet.yedek       başlığın yedeği
@@ -252,13 +361,15 @@ işletim sisteminde de sorun çıkarmaz.
 - Ayrıştırıcılarda bulanıklaştırma (cargo-fuzz)
 - Her yazma adımı arasında süreci öldüren hata enjeksiyonu ve gerçek USB çekme denemeleri
 - CI'da Linux'ta kurulan kasanın Windows'ta açılması ve tersi
+- Masaüstü: arayüz testleri (Vitest), Linux ve Windows'ta derleme; gerçek USB'de çekme denemesi
+  ([docs/USB-TESTI.md](docs/USB-TESTI.md))
 
 </details>
 
 <details>
 <summary><b>Katkı</b></summary>
 
-Proje şu an tasarım aşamasında. Tasarım belgesine yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
+Proje geliştirme aşamasında. Tasarım belgesine ve koda yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
 olarak açılabilir. Kod katkısı kabul edilmeye başladığında katkıcılardan bir **katkı sözleşmesi (CLA)**
 imzalamaları istenecek; metni o zaman eklenecek.
 
