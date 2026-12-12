@@ -149,8 +149,10 @@ powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1 2>&1 
 Betik sırasıyla şunları yapar:
 
 1. Komut satırı: `cargo build --release --locked -p emanet-cli`
-2. Masaüstü: `cd masaustu; npm ci; npx tauri build --no-bundle`
-3. İkisini `cikti\Emanet\windows\` altına koyar, `cikti\SHA256SUMS-windows.txt` yazar.
+2. Arayüz: `cd masaustu; npm ci; npm run build`
+3. Masaüstü: `cd src-tauri; cargo build --release --locked --features tauri/custom-protocol`
+   (`tauri build --no-bundle` de aynısını yapar; Windows'ta o yoldan bağlayıcı hatası alındığı için doğrudan cargo kullanılıyor)
+4. İkisini `cikti\Emanet\windows\` altına koyar, `cikti\SHA256SUMS-windows.txt` yazar.
 
 `-ExecutionPolicy Bypass` yalnızca bu komut için geçerlidir, sistem ayarını değiştirmez.
 
@@ -198,6 +200,7 @@ powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1 -WebV
 |---|---|
 | `cargo` / `npm.cmd` bulunamadı | Kurulumdan sonra PowerShell'i kapatıp açın |
 | `link.exe not found` / `LNK1181` / Windows SDK hatası | Build Tools komutunu tekrar çalıştırın; "C++ derleme araçları" iş yükü kurulu olmalı |
+| `LNK1181: cannot open input file 'dbghelp.lib'` | Betiğin güncel halini kullanın (`git pull`); uygulama artık doğrudan cargo ile derleniyor |
 | `running scripts is disabled` | Komutu yukarıdaki gibi `-ExecutionPolicy Bypass` ile çalıştırın |
 | Uygulama açılıyor, pencere boş ya da hiç açılmıyor | `winget install --id Microsoft.EdgeWebView2Runtime -e` |
 

@@ -36,7 +36,7 @@ function Calistir([string]$Ne, [scriptblock]$Is) {
     if ($LASTEXITCODE -ne 0) { throw "$Ne başarısız oldu (çıkış kodu $LASTEXITCODE)." }
 }
 
-foreach ($arac in @("cargo", "npm.cmd", "npx.cmd")) {
+foreach ($arac in @("cargo", "npm.cmd")) {
     if (-not (Get-Command $arac -ErrorAction SilentlyContinue)) {
         throw "$arac bulunamadı. Kurulumdan sonra terminali kapatıp yeniden açtınız mı?"
     }
@@ -48,7 +48,15 @@ try {
 
     Set-Location (Join-Path $Kok "masaustu")
     Calistir "npm paketleri" { npm.cmd ci }
-    Calistir "Masaüstü uygulaması (EmanetKasa.exe)" { npx.cmd tauri build --no-bundle }
+    Calistir "Arayüz (dist)" { npm.cmd run build }
+
+    # Masaüstü uygulaması doğrudan cargo ile derlenir. `tauri build --no-bundle` de tam olarak
+    # bunu yapar (beforeBuildCommand + cargo build --release --features tauri/custom-protocol),
+    # ama Node -> Tauri aracı -> cargo zincirinde Windows'ta bağlayıcı SDK kütüphanesini
+    # (dbghelp.lib, LNK1181) bulamadı; aynı derleme doğrudan cargo ile sorunsuz geçti.
+    # Doğrudan çağrı ayrıca --locked ile komut satırıyla aynı tekrarlanabilirliği sağlar.
+    Set-Location (Join-Path $Kok "masaustu\src-tauri")
+    Calistir "Masaüstü uygulaması (EmanetKasa.exe)" { cargo build --release --locked --features tauri/custom-protocol }
     Set-Location $Kok
 
     Write-Host ""

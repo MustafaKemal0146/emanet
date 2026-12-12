@@ -70,9 +70,12 @@ jobs:
         run: cargo build --release --locked -p emanet-cli
       - name: Masaüstü uygulaması
         working-directory: masaustu
+        # windows-paketle.ps1 ile aynı yol: Tauri aracı yerine doğrudan cargo (bkz. docs/DERLEME.md).
         run: |
           npm ci
-          npx tauri build --no-bundle
+          npm run build
+          cd src-tauri
+          cargo build --release --locked --features tauri/custom-protocol
       - name: Klasörü topla
         shell: pwsh
         env:
