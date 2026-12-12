@@ -271,3 +271,20 @@ proptest! {
         let _ = oku(&a, &NesneKimligi([0; 16]), &v);
     }
 }
+
+/// Fuzz bulgusu: üst veride dev bir boyut yazan (kimliği doğrulanmış) nesne, okuyucuya o
+/// boyutta bellek ayırtıp süreci düşürmemeli; içerik kısa olduğu için hata vermeli.
+#[test]
+fn dev_boyutlu_ust_veri_bellek_ayirtmaz() {
+    let a = alt(4);
+    let k = NesneKimligi([8; 16]);
+    let mut u = uv("dev.bin");
+    u.boyut = 0xf337_0000_0000;
+    let kod = u.kodla().unwrap();
+    let mut y = NesneYazici::yeni(Vec::new(), &a, NesneTuru::Dosya, k).unwrap();
+    y.ekle(&(kod.len() as u32).to_le_bytes()).unwrap();
+    y.ekle(&kod).unwrap();
+    y.ekle(b"yalnizca birkac bayt").unwrap();
+    let veri = y.bitir().unwrap().0;
+    assert!(matches!(oku(&a, &k, &veri), Err(Hata::BozukBicim(_))));
+}

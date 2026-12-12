@@ -140,7 +140,18 @@ arada çekilebilir. Tasarım:
 | Rastgele işlem dizileri, modelle karşılaştırma | `crates/emanet-vault/tests/model.rs` | aynı |
 | Depodaki örnek kasa (biçim uyumluluğu) | `crates/emanet-vault/tests/uyumluluk.rs` | aynı |
 | Komut satırı uçtan uca | `crates/emanet-cli/tests/cli.rs` | `cargo test -p emanet-cli` |
-| Linux ve Windows | `.github/workflows/ci.yml` | her push'ta |
+| Fuzz: kasa başlığı, üst veri ve dizin kayıtları, ham nesne, doğrulanmış düz metin akışı, kurtarma anahtarı | `fuzz/fuzz_targets/` | `cd fuzz && cargo +nightly fuzz run <hedef>` |
+| Linux ve Windows | `.github/workflows/ci.yml` | her push'ta (fuzz hedefleri 30'ar saniye) |
 
 Örnek kasa Linux'ta üretildi ve CI'da Windows'ta da açılıyor; bu, §13'teki çapraz platform maddesinin
-ilk karşılığıdır. Gerçek USB çekme denemesi ve `cargo-fuzz` henüz yapılmadı.
+ilk karşılığıdır. Gerçek USB çekme denemesi henüz yapılmadı; el kitabı `docs/USB-TESTI.md`'de.
+
+**Fuzz sonuçları (12 Aralık 2026, 4 çekirdek):** beş hedef ilk turda 4'er dakika, düzeltmeden sonra
+2–5 dakika daha çalıştı (toplam yaklaşık 170 milyon deneme). Tek bulgu `nesne_duz` hedefinden geldi:
+kimliği doğrulanmış bir nesnenin üst verisinde dev bir boyut yazıyorsa `hepsini_oku` o boyutta bellek
+ayırmaya kalkıp süreci düşürüyordu. Doğru anahtar gerektirdiği için dışarıdan bir saldırı değil, ama
+hatalı bir sürümün yazdığı tek bir dosya bütün kasayı açılmaz yapabilirdi. Okuyucu artık belleği
+içerik geldikçe büyütüyor (eski tamponu sıfırlayarak); bulgu
+`dev_boyutlu_ust_veri_bellek_ayirtmaz` testine dönüştürüldü. `nesne_duz` hedefi her girdiyi geçerli
+bir anahtarla şifreleyip okuduğu için kimlik doğrulamasının arkasındaki ayrıştırıcıya da ulaşır;
+ayrıca kesilmiş ya da tek biti çevrilmiş her nesnenin reddedildiğini denetler.

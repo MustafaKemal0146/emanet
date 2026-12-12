@@ -57,3 +57,22 @@ jobs:
         with:
           name: emanet-windows-x86_64
           path: target/release/emanet.exe
+
+  fuzz:
+    name: Fuzz (her hedef 30 sn)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: fuzz
+      - run: cargo install cargo-fuzz --locked
+      - name: Hedefler
+        working-directory: fuzz
+        env:
+          RUSTFLAGS: ""
+        run: |
+          for t in $(cargo fuzz list); do
+            cargo fuzz run "$t" -- -max_total_time=30 -rss_limit_mb=2048
+          done

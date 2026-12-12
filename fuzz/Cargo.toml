@@ -1,0 +1,55 @@
+[package]
+name = "emanet-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "AGPL-3.0-only"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+emanet-core = { path = "../crates/emanet-core" }
+
+# Çalışma alanının dışında: kararlı derlemeyi ve `cargo test --workspace`'i etkilemez.
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "kasa_basligi"
+path = "fuzz_targets/kasa_basligi.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ustveri"
+path = "fuzz_targets/ustveri.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nesne_ham"
+path = "fuzz_targets/nesne_ham.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "nesne_duz"
+path = "fuzz_targets/nesne_duz.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "kurtarma"
+path = "fuzz_targets/kurtarma.rs"
+test = false
+doc = false
+bench = false

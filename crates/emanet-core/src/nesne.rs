@@ -500,12 +500,27 @@ impl<R: Read> NesneOkuyucu<R> {
     }
 
     /// İçeriğin tamamını belleğe okur (sonuna kadar doğrulayarak).
+    ///
+    /// Üst verideki boyut kimliği doğrulanmış olsa da bellek ayırmak için güvenilmez (hatalı
+    /// bir sürüm yazmış olabilir): tampon baştan o boyutta ayrılmaz, içerik geldikçe büyür.
+    /// Büyürken eski tampon sıfırlanarak bırakılır, düz metnin kopyası bellekte kalmaz.
     pub fn hepsini_oku(mut self) -> Sonuc<Zeroizing<Vec<u8>>> {
         let boyut = usize::try_from(self.ustveri.boyut).map_err(|_| Hata::CokBuyuk)?;
-        let mut v = Zeroizing::new(vec![0u8; boyut]);
-        self.akis.tam(&mut v)?;
-        self.kalan = 0;
-        self.akis.sonuna_kadar()?;
+        let mut v = Zeroizing::new(Vec::with_capacity(boyut.min(PARCA)));
+        let mut tampon = Zeroizing::new(vec![0u8; PARCA]);
+        loop {
+            let n = self.icerik_oku(&mut tampon)?;
+            if n == 0 {
+                break;
+            }
+            if v.capacity() - v.len() < n {
+                let yeni_kapasite = v.capacity().saturating_mul(2).min(boyut).max(v.len() + n);
+                let mut yeni = Zeroizing::new(Vec::with_capacity(yeni_kapasite));
+                yeni.extend_from_slice(&v);
+                v = yeni;
+            }
+            v.extend_from_slice(&tampon[..n]);
+        }
         Ok(v)
     }
 
