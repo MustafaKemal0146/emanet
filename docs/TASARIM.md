@@ -665,13 +665,16 @@ emanet-gui (Tauri)      emanet-cli
 |---|---|---|
 | `emanet-core` | Kripto, anahtar hiyerarşisi, ikili biçimler (başlık, nesne, dizin), STREAM okuma/yazma | Dosya sistemi, USB, arayüz. Bayt dizileri ve okuyucu/yazıcı arayüzleriyle çalışır |
 | `emanet-vault` | Kasa işlemleri: kur, aç, ekle, sil, taşı, şifre değiştir, anahtar yenile, onarım taraması, kilit sayacı, atomik yazma | Arayüz. Platforma özgü kısımlar (fsync, mlock) küçük bir katmanda |
-| `emanet-cli` | Komut satırı: `emanet kur`, `emanet ac`, `emanet ekle`, `emanet listele`, `emanet disa-aktar`, `emanet sifre`, `emanet onar` | |
+| `emanet-platform` | İşletim sistemine özgü süreç sertleştirme (çekirdek dökümü, `ptrace`). Çalışma alanında `unsafe` yalnızca burada, gerekçesiyle | Kasa, kripto |
+| `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar` (ayrıntı: `emanet --yardim`) | |
 | `emanet-gui` | Tauri arayüzü; tasarım sistemi ve maket onayından sonra | Kripto ayrıntısı |
 | `emanet-drive` | Sanal sürücü: Linux FUSE, Windows WinFsp | Karar verilirse, en son |
 
 İlkeler:
 
-- `emanet-core` içinde `unsafe` yok. Platform katmanında gerekiyorsa gerekçesiyle yazılır.
+- `emanet-core`, `emanet-vault` ve `emanet-cli` içinde `unsafe` yok (`forbid`). İşletim sistemi çağrıları
+  `emanet-platform`'da, her birinin yanında gerekçesiyle yazılır.
+- Uygulama sırasında verilen ve belgede ayrıntısı olmayan kararlar [UYGULAMA-NOTLARI.md](UYGULAMA-NOTLARI.md)'dedir.
 - Hata türleri açık: "yanlış şifre", "bozuk dosya", "bilinmeyen sürüm", "yer kalmadı" birbirinden ayrılır;
   kullanıcıya hiçbir zaman çiğ hata metni gösterilmez.
 - Günlük kayıtlarına dosya adı, şifre, anahtar ya da içerik yazılmaz.

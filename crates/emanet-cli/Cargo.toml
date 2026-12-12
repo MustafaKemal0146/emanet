@@ -17,6 +17,7 @@ emanet-core.workspace = true
 emanet-vault.workspace = true
 zeroize.workspace = true
 rpassword.workspace = true
+emanet-platform.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

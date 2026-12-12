@@ -1,0 +1,131 @@
+# Uygulama notları
+
+Bu belge, [TASARIM.md](TASARIM.md) uygulanırken verilen ve tasarım belgesinde ayrıntısı olmayan kararları
+toplar. Tasarım belgesiyle çelişen bir şey yoktur; sapma olan yerde gerekçesi yazılıdır. Bir karar
+değişirse önce burası, gerekiyorsa tasarım belgesi güncellenir.
+
+Durum: `emanet-core`, `emanet-vault`, `emanet-platform` ve `emanet-cli` yazıldı. Arayüz (Tauri) ve sanal
+sürücü bu aşamanın dışında.
+
+---
+
+## 1. Kriptografi
+
+- **Argon2id paralelliği her zaman 1.** Belge (§4.3) çekirdek sayısına göre 1–4 öneriyor. Kullanılan
+  RustCrypto `argon2` sürümü şeritleri sırayla işler; p>1 burada hız kazandırmaz, yalnızca saldırganın
+  paralel donanımına göre dengeyi onun lehine değiştirir. Ölçüm bu yüzden belleği (128 MiB–1 GiB, MiB
+  katları) ve tekrarı (en çok 10) ayarlar.
+- **Açarken kabul edilen üst sınır 4 GiB.** Kurulumda seçilen bellek en çok 1 GiB'tır, ama daha güçlü bir
+  bilgisayarda "korumayı artır" yapılmış bir kasa da açılabilmeli. 4 GiB'ın üstü, tekrar 64'ün ve
+  paralellik 16'nın üstü "bellek tüketme saldırısı" sayılır ve kasa açılmaz.
+- **Başlık AAD'si.** §5.2'de yazıldığı gibi: şifre yuvası başlığın ilk 112 baytını, kurtarma yuvası ilk 24
+  baytını doğrular; bayraklardaki kurtarma biti (bit 0) AAD'de maskelenir, böylece kurtarma anahtarı
+  eklemek ya da kaldırmak şifre yuvasını yeniden yazmayı gerektirmez. Bit 1 boyut gizlemedir ve AAD'ye
+  girer.
+- **Boyut gizleme kurulumda seçilir, sonra değişmez.** Bayrak AAD'de olduğu için değiştirmek bütün
+  nesnelerin yeniden yazılması demektir; v1'de bunun için komut yok.
+
+## 2. Diskteki düzen ve atomik yazma
+
+- **Nesne yolu** `n/<ilk iki harf>/<kimlik>.mkc`. Kimlik 16 bayt rastgele, küçük harf base32 (`a-z2-7`).
+  Bir klasörde çok dosya biriktirmemek için iki harflik alt klasör kullanılır (exFAT büyük klasörlerde
+  yavaşlar).
+- **Dizin zinciri.** Her dizin kaydı alt nesnenin başlık özetini (SHA-256) tutar; böylece kökten aşağı her
+  şey doğrulanır ve eski bir nesneyi geri koymak fark edilir (§5.6). Bunun bedeli: bir dosya değişince
+  kökten o dosyaya kadar bütün dizinler yeniden yazılır.
+- **Çökmeye dayanıklılık ve dizin zinciri.** §9'daki dört adımlı dizin yazma tek dizin için yeterli, ama
+  zincirde birden çok dizin aynı anda değişir. Bu yüzden:
+  1. Dizinler aşağıdan yukarı yazılır; her dizinin eski sürümü `.onceki` olarak **kök yazılana kadar**
+     tutulur.
+  2. Kökün yazılması işlemin bağlandığı (commit) andır. Sonra `.onceki` dosyaları silinir.
+  3. Açılışta her dizin için `.mkc`, `.onceki` ve `.gecici` adaylarından **üst dizinin kaydettiği özete
+     uyan** seçilir. Kök için sıra `.mkc`, `.gecici`, `.onceki`.
+  Sonuç: çekilen USB kasayı ya işlemden önceki ya da sonraki hâlde bırakır; arası yoktur.
+- **Silme günlüğü** (`silinecek.emanet`). Silinen dosyanın nesnesi kök yazıldıktan sonra silinir. Arada
+  kesilirse nesne "sahipsiz" kalır ve onarım onu geri ekleyebilirdi; silinen dosya geri gelirdi. Bunu
+  önlemek için silinecek kimlikler bağlanmadan önce bu günlüğe yazılır; açılışta günlükteki ve hiçbir
+  dizinden erişilmeyen nesneler silinir.
+- **Kabul edilen iki ara durum** (veri kaybı yok, kullanıcıya gösterilir):
+  - Üstüne yazma kesilirse yeni içerik sahipsiz kalabilir; `onar --ekle` onu "ad (2).uzantı" olarak geri
+    ekler (§7.3'teki davranış).
+  - Klasörler arası taşıma önce hedefe ekleyip sonra kaynaktan çıkarır. Arada kesilirse dosya iki yerde
+    görünür; `onar` bunu "iki yerde kayıtlı" diye bildirir.
+- **Bozuk nesne asla silinmez**, yalnızca raporlanır (§9).
+- **Yer kalmadı** hatası (`ENOSPC`) ayrı bir hata türüdür; yarım kalan `.gecici` dosya silinir.
+
+## 3. Anahtarı yenileme
+
+"Anahtarı yenile" (§7.7) bütün nesneleri yeni ana anahtarla yeniden yazar ve saatler sürebilir; USB
+arada çekilebilir. Tasarım:
+
+- İşe başlarken `yenileme.emanet` yazılır: yeni ana anahtar (MK2), eski ana anahtardan HKDF ile türetilen
+  bir anahtarla sarılı, ve MK2'den türetilen bir denetim değeri.
+- Yeni nesne kimlikleri belirlenimcidir: `HKDF(MK2, eski kimlik)`. Bu sayede yarıda kalan iş, zaten
+  yazılmış nesneleri atlayarak kaldığı yerden sürer.
+- Bağlanma anı başlığın yeni ana anahtarla yazılmasıdır. Kurtarma anahtarı varsa bu anda **yenisi
+  üretilir** ve kullanıcıya gösterilir; eski kurtarma anahtarı artık çalışmaz.
+- Açılışta: denetim değeri mevcut ana anahtara uyuyorsa yenileme bağlanmıştır, eski nesneler temizlenir.
+  Uymuyorsa iş yarımdır: kasa salt okunur açılır, "anahtar-yenile" ile tamamlanır ya da iptal edilir.
+- Sahipsiz ya da bozuk nesne varken yenileme başlamaz (önce `onar`).
+- **Bilinen uç durum:** başlık yazıldıktan hemen sonra, yeni kurtarma anahtarı kullanıcıya
+  gösterilmeden program çökerse yeni kurtarma anahtarı kaybolur. Kasa şifreyle açılır; kullanıcı
+  `kurtarma olustur` ile yenisini almalıdır. Bu durumu algılayıp uyarmak arayüz aşamasına bırakıldı.
+
+## 4. Yanlış şifre kilidi
+
+- Sayaç kasa klasöründeki `kilit.dat`'tadır (`"EKL\x01"`, yanlış deneme sayısı ve zaman damgaları).
+- Bekleme: 5. yanlıştan sonra 5 dk, sonra her yanlışta iki katı (10, 20, 40…), en çok 60 dk. Belgedeki
+  "5/10/20 dk, sonra ikiye katlanarak 60 dk tavan" ile aynıdır.
+- Dosya bozuksa sayaç sıfır sayılır. Saat son denemeden geriye alınırsa bekleme o andan itibaren baştan
+  başlar; saati geri almak beklemeyi kısaltmaz.
+- Kilit dosyası yazılamazsa (salt okunur ortam) hata yutulur; kasa yine açılır.
+- §8'de yazıldığı gibi bu kilit **yalnızca arayüz katmanıdır**: kasayı kopyalayan biri onu atlar. Asıl
+  koruma Argon2id'dir.
+
+## 5. Dosya adları
+
+- Adlar NFC'ye çevrilir (macOS ve Linux'tan gelen ayrışık Unicode aynı ada denk gelsin).
+- Reddedilenler: boş ad, `.`, `..`, denetim karakterleri, `< > : " | ? * / \`, sonda boşluk ya da nokta,
+  Windows'un ayrılmış adları (`CON`, `NUL`, `COM1`–`COM9`, `LPT1`–`LPT9`; uzantılı hâlleri de) ve 255
+  karakterden uzun adlar. Sebep: aynı kasanın Windows'ta da açılıp dışa aktarılabilmesi.
+- Aynı klasörde büyük/küçük harf farkı dışında aynı iki ad olamaz (Windows'ta çakışırlar).
+
+## 6. Komut satırı
+
+- Kasa klasörü: `--kasa`, yoksa `EMANET_KASA`, yoksa programın yanındaki `../kasa` (USB düzeninde
+  `Emanet/linux/emanet` → `Emanet/kasa`).
+- Şifre terminalden görünmeden okunur. Betikler ve testler için `--sifre-stdin` şifreleri standart
+  girdiden satır satır alır.
+- Çıkış kodları: 0 başarı, 1 hata, 2 kullanım hatası, 3 yanlış şifre ya da kilit.
+- `disa-aktar` var olan dosyanın üstüne yazmaz (`--ustune-yaz` gerekir); doğrulama ortada başarısız olursa
+  yarım şifresiz dosyayı siler.
+- `kur --usb USB_KÖKÜ` USB düzenini (§6) kurar: programın kendisini `Emanet/<sistem>/`'e kopyalar,
+  `--windows-programi` / `--linux-programi` verilirse diğerini de koyar, `BENİOKU.txt` yazar.
+- Zayıf şifre reddedilmez, yalnızca tahmini kırılma süresiyle uyarılır.
+
+## 7. Süreç sertleştirme ve bellek
+
+- `emanet-platform` programın başında Linux'ta `RLIMIT_CORE=0` ve `PR_SET_DUMPABLE=0` uygular. İkincisi
+  aynı kullanıcının başka süreçlerinin bu sürecin belleğini okumasını da engeller.
+- Windows'ta henüz adım yok (Windows Hata Bildirimi dökümleri süreç düzeyinde güvenilir kapatılamıyor).
+- **Ertelenen:** ana anahtarın `mlock`/`VirtualLock` ile kilitli bellekte tutulması (§10.1). Anahtarlar
+  şu an yapıların içinde taşınıyor; kilitlemek için sabit adresli bir tampona taşınmaları gerekiyor.
+  `mlockall` kullanılmadı: Argon2id'nin 1 GiB'a varan belleği varsayılan `RLIMIT_MEMLOCK` sınırını aşar ve
+  bellek ayırma hatasına yol açar. Arayüz aşamasından önce yapılacak.
+- Anahtarlar ve şifreler `zeroize` ile işi bitince sıfırlanır.
+
+## 8. Testler
+
+| Ne | Nerede | Komut |
+|---|---|---|
+| Kripto yapı taşları, biçim, kurcalama | `emanet-core` birim testleri | `cargo test -p emanet-core` |
+| Ayrıştırıcı sağlamlığı (rastgele ve bozuk bayt) | `crates/emanet-core/tests/ayristirici.rs` | aynı |
+| Kasa işlemleri | `crates/emanet-vault/tests/islemler.rs` | `cargo test -p emanet-vault` |
+| Her yazma adımında kesinti | `crates/emanet-vault/tests/kesinti.rs` | aynı |
+| Rastgele işlem dizileri, modelle karşılaştırma | `crates/emanet-vault/tests/model.rs` | aynı |
+| Depodaki örnek kasa (biçim uyumluluğu) | `crates/emanet-vault/tests/uyumluluk.rs` | aynı |
+| Komut satırı uçtan uca | `crates/emanet-cli/tests/cli.rs` | `cargo test -p emanet-cli` |
+| Linux ve Windows | `.github/workflows/ci.yml` | her push'ta |
+
+Örnek kasa Linux'ta üretildi ve CI'da Windows'ta da açılıyor; bu, §13'teki çapraz platform maddesinin
+ilk karşılığıdır. Gerçek USB çekme denemesi ve `cargo-fuzz` henüz yapılmadı.

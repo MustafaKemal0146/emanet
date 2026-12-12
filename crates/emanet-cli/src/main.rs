@@ -196,6 +196,8 @@ fn sure(d: Duration) -> String {
 }
 
 fn main() -> ExitCode {
+    // Şifre sorulmadan önce: çekirdek dökümü ve bellek okuma kapatılır (TASARIM.md §10.1).
+    let _ = emanet_platform::sureci_sertlestir();
     match calistir(std::env::args().skip(1)) {
         Ok(()) => ExitCode::SUCCESS,
         Err(Hata::Kullanim(m)) => {

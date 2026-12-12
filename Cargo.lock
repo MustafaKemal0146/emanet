@@ -218,6 +218,7 @@ name = "emanet-cli"
 version = "0.1.0"
 dependencies = [
  "emanet-core",
+ "emanet-platform",
  "emanet-vault",
  "rpassword",
  "tempfile",
@@ -238,6 +239,13 @@ dependencies = [
  "thiserror",
  "unicode-normalization",
  "zeroize",
+]
+
+[[package]]
+name = "emanet-platform"
+version = "0.1.0"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
