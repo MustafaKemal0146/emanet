@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/emanet-core", "crates/emanet-vault", "crates/emanet-platform", "crates/emanet-cli"]
+members = ["crates/emanet-core", "crates/emanet-vault", "crates/emanet-platform", "crates/emanet-cli", "crates/emanet-uygulama"]
 
 [workspace.package]
 version = "0.1.0"
