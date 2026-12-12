@@ -183,6 +183,7 @@ impl Kasa {
         Ok(AcilisRaporu {
             duzeltilen: t.duzeltilen,
             sahipsiz: t.sahipsiz.len(),
+            cift: t.cift.len(),
             bozuk: t.bozuk,
             yenileme_yarim,
         })

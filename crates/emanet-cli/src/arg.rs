@@ -22,6 +22,8 @@ const DEGERLI: &[&str] = &[
     "--linux-programi",
     "--kdf-bellek",
     "--kdf-tekrar",
+    "--sure",
+    "--tohum",
 ];
 
 impl Argumanlar {

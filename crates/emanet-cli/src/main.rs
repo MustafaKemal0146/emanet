@@ -8,6 +8,7 @@
 
 mod arg;
 mod usb;
+mod usb_testi;
 
 use std::fs;
 use std::io::{self, BufRead, Write};
@@ -51,6 +52,11 @@ Komutlar:
   anahtar-yenile            Yeni ana anahtar üretir, bütün dosyaları yeniden şifreler.
   onar [--tam] [--ekle]     Tarar; --tam her dosyayı doğrular, --ekle yarım kalan
                             dosyaları geri ekler.
+  usb-testi yaz [--sure SANİYE] [--tohum ONALTILIK]
+                            USB çekme testi: /usb-testi klasörüne durmadan yazar
+                            (docs/USB-TESTI.md).
+  usb-testi denetle [--temizle]
+                            Çekme sonrası kasayı ve test dosyalarını doğrular.
 
 Varsayılan kasa: EMANET_KASA ortam değişkeni, yoksa programın yanındaki ../kasa.
 ";
@@ -149,6 +155,12 @@ fn rapor_yaz(k: &Kasa) {
             r.duzeltilen
         );
     }
+    if r.cift > 0 {
+        eprintln!(
+            "Uyarı: {} kayıt iki klasörde birden görünüyor. Ayrıntı için: emanet onar",
+            r.cift
+        );
+    }
     if r.sahipsiz > 0 {
         eprintln!(
             "Uyarı: yarım kalan {} kayıt bulundu. Geri eklemek için: emanet onar --ekle",
@@ -170,6 +182,8 @@ enum Hata {
     Kullanim(String),
     Kasa(KasaHatasi),
     Gc(io::Error),
+    /// İşlem çalıştı ama sonucu olumsuz (örneğin USB testi bozuk dosya buldu).
+    Basarisiz(String),
 }
 
 impl From<KasaHatasi> for Hata {
@@ -223,6 +237,10 @@ fn main() -> ExitCode {
         }
         Err(Hata::Gc(e)) => {
             eprintln!("emanet: {e}");
+            ExitCode::from(HATA)
+        }
+        Err(Hata::Basarisiz(m)) => {
+            eprintln!("emanet: {m}");
             ExitCode::from(HATA)
         }
     }
@@ -445,6 +463,7 @@ fn calistir(argumanlar: impl IntoIterator<Item = String>) -> Result<(), Hata> {
             }
             Ok(())
         }
+        "usb-testi" => usb_testi_komutu(&mut b, &mut a),
         "onar" => {
             let tam = a.bayrak("--tam");
             let ekle = a.bayrak("--ekle");
@@ -469,6 +488,73 @@ fn calistir(argumanlar: impl IntoIterator<Item = String>) -> Result<(), Hata> {
             Ok(())
         }
         diger => Err(Hata::Kullanim(format!("bilinmeyen komut: {diger}"))),
+    }
+}
+
+fn usb_testi_komutu(b: &mut Baglam, a: &mut Argumanlar) -> Result<(), Hata> {
+    let sure = a
+        .secenek("--sure")
+        .map(|s| {
+            s.parse::<u64>()
+                .map(Duration::from_secs)
+                .map_err(|_| Hata::Kullanim("--sure saniye cinsinden sayı olmalı".into()))
+        })
+        .transpose()?;
+    let tohum = a
+        .secenek("--tohum")
+        .map(|s| {
+            u64::from_str_radix(&s, 16)
+                .map_err(|_| Hata::Kullanim("--tohum onaltılık sayı olmalı".into()))
+        })
+        .transpose()?;
+    let temizle = a.bayrak("--temizle");
+    let [alt] = konumsal::<1>(a, "usb-testi yaz|denetle")?;
+    a.bitir().map_err(Hata::Kullanim)?;
+    match alt.as_str() {
+        "yaz" => {
+            let mut k = b.ac()?;
+            usb_testi::yaz(&mut k, sure, tohum)?;
+            Ok(())
+        }
+        "denetle" => {
+            let mut k = b.ac()?;
+            // Önce bütün kasa: dizin zinciri ve her dosyanın baştan sona doğrulanması.
+            let r = k.onar(true, false)?;
+            let d = usb_testi::denetle(&k)?;
+            println!("Kasadaki dosyalar doğrulandı: {}", r.dogrulanan);
+            println!("Test dosyası doğru: {}", d.dogru);
+            for (y, n) in &r.bozuk {
+                println!("BOZUK: {y}: {n}");
+            }
+            for y in &r.cift {
+                println!("İki yerde kayıtlı: {y}");
+            }
+            for (y, n) in &d.yanlis {
+                println!("YANLIŞ İÇERİK: {y}: {n}");
+            }
+            let sahipsiz = k.acilis_raporu().sahipsiz;
+            if sahipsiz > 0 {
+                println!(
+                    "Yarım kalan ekleme: {sahipsiz} (beklenen; `emanet onar --ekle` ile geri eklenebilir)"
+                );
+            }
+            if !r.bozuk.is_empty() || !d.yanlis.is_empty() {
+                return Err(Hata::Basarisiz("SONUÇ: KALDI".into()));
+            }
+            // İki yerde kayıt bozulma değildir (yarım taşıma), ama onar ile giderilmeli.
+            println!("SONUÇ: GEÇTİ");
+            if temizle {
+                match k.sil(usb_testi::KLASOR, true) {
+                    Ok(()) => println!("Test klasörü silindi."),
+                    Err(KasaHatasi::Bulunamadi(_)) => println!("Test klasörü zaten yok."),
+                    Err(e) => return Err(e.into()),
+                }
+            }
+            Ok(())
+        }
+        _ => Err(Hata::Kullanim(
+            "kullanım: emanet usb-testi yaz|denetle".into(),
+        )),
     }
 }
 

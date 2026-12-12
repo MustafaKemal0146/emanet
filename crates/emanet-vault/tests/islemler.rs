@@ -189,6 +189,57 @@ fn silme() {
     assert_eq!(nesne_sayisi(&kl), 1, "yalnızca kök kalmalı");
 }
 
+/// USB testinin bulduğu hata: eski sürümün yarım bıraktığı taşıma bir dosyayı iki klasörde
+/// bırakmışsa, kayıtlardan birini silmek ortak nesneyi silip diğerini bozuyordu.
+#[test]
+fn iki_yerde_kayitli_dosyanin_birini_silmek_digerini_bozmaz() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kl = tmp.path().join("kasa");
+    let mut k = yeni_kasa(&kl);
+    k.klasor_olustur("/a").unwrap();
+    k.klasor_olustur("/b").unwrap();
+    ekle(&mut k, "/a/x", b"ortak icerik");
+    k.test_kaydi_ikile("/a/x", "/b").unwrap();
+    drop(k);
+    let mut k = ac(&kl);
+    assert_eq!(k.acilis_raporu().cift, 1);
+    k.sil("/a/x", false).unwrap();
+    assert_eq!(&k.oku("/b/x").unwrap()[..], b"ortak icerik");
+    assert_eq!(k.acilis_raporu().cift, 0);
+    drop(k);
+    // Yeni süreçte de sağlam ve artık tek kayıt.
+    let mut k = ac(&kl);
+    assert_eq!(k.acilis_raporu().cift, 0);
+    assert_eq!(&k.oku("/b/x").unwrap()[..], b"ortak icerik");
+    let r = k.onar(true, false).unwrap();
+    assert!(r.bozuk.is_empty() && r.cift.is_empty(), "{r:?}");
+    // Son kaydı silmek nesneyi de siler.
+    let once = nesne_sayisi(&kl);
+    k.sil("/b/x", false).unwrap();
+    assert_eq!(nesne_sayisi(&kl), once - 1);
+}
+
+#[test]
+fn klasorler_arasi_tasima_tek_onay() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kl = tmp.path().join("kasa");
+    let mut k = yeni_kasa(&kl);
+    k.klasor_olustur("/a").unwrap();
+    k.klasor_olustur("/a/b").unwrap();
+    ekle(&mut k, "/a/b/x", b"x");
+    ekle(&mut k, "/y", b"y");
+    k.tasi("/a/b/x", "/a/x").unwrap();
+    k.tasi("/y", "/a/b/y").unwrap();
+    k.tasi("/a/b", "/b").unwrap();
+    drop(k);
+    let mut k = ac(&kl);
+    assert_eq!(&k.oku("/a/x").unwrap()[..], b"x");
+    assert_eq!(&k.oku("/b/y").unwrap()[..], b"y");
+    let r = k.onar(true, false).unwrap();
+    assert!(r.bozuk.is_empty() && r.cift.is_empty(), "{r:?}");
+    assert_eq!(r.dogrulanan, 2);
+}
+
 #[test]
 fn yanlis_sifre_kilidi() {
     let tmp = tempfile::tempdir().unwrap();

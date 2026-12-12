@@ -317,3 +317,63 @@ fn kullanim_hatalari() {
     assert_eq!(calistir(&kasa, "", &["listele"]).status.code(), Some(1));
     assert!(calistir(&kasa, "", &["--yardim"]).status.success());
 }
+
+/// USB çekme testinin otomatik benzeri: yazan süreç rastgele anlarda öldürülür (USB çekilince
+/// program da yarıda kalır; işletim sistemi önbelleği ayrıca docs/USB-TESTI.md ile elle
+/// denenir). Her öldürmeden sonra kasa açılmalı ve görünen her dosya tam ve doğru olmalı.
+#[test]
+fn usb_testi_oldurme_sonrasi_tutarli() {
+    let d = tempfile::tempdir().unwrap();
+    let kasa = d.path().join("kasa");
+    assert!(kur(&kasa, &[]).status.success());
+    let p = sifreyle(SIFRE);
+    for (tur, bekle_ms) in [40u64, 230, 510, 90, 770, 330].into_iter().enumerate() {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_emanet"))
+            .arg("--kasa")
+            .arg(&kasa)
+            .args(["--sifre-stdin", "usb-testi", "yaz", "--sure", "60"])
+            .args(["--tohum", &format!("{:x}", 0xE0E0 + tur)])
+            .env_remove("EMANET_KASA")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let _ = c.stdin.take().unwrap().write_all(p.as_bytes());
+        // Şifre çözme (Argon2id) paralel testlerde yavaş olabilir: süreyi ilk işlemden say.
+        let (gonder, al) = std::sync::mpsc::channel();
+        let cikti = c.stdout.take().unwrap();
+        let okuyucu = std::thread::spawn(move || {
+            use std::io::BufRead;
+            for satir in std::io::BufReader::new(cikti).lines().map_while(Result::ok) {
+                if satir.starts_with('[') {
+                    let _ = gonder.send(());
+                }
+            }
+        });
+        al.recv_timeout(std::time::Duration::from_secs(120))
+            .expect("yazma başlamadı");
+        std::thread::sleep(std::time::Duration::from_millis(bekle_ms));
+        c.kill().unwrap();
+        okuyucu.join().unwrap();
+        c.wait().unwrap();
+
+        let o = calistir(&kasa, &p, &["usb-testi", "denetle"]);
+        let cikti = String::from_utf8_lossy(&o.stdout);
+        assert!(
+            o.status.success(),
+            "{tur}. öldürmeden sonra denetim kaldı:\n{cikti}\n{}",
+            String::from_utf8_lossy(&o.stderr)
+        );
+        assert!(cikti.contains("SONUÇ: GEÇTİ"), "{cikti}");
+    }
+    // En az bir şey yazılmış olmalı (yoksa test hiçbir şey denememiştir).
+    let o = basarili(&kasa, &p, &["usb-testi", "denetle", "--temizle"]);
+    let dogru: usize = o
+        .lines()
+        .find_map(|s| s.strip_prefix("Test dosyası doğru: "))
+        .and_then(|s| s.trim().parse().ok())
+        .unwrap();
+    assert!(dogru > 0, "{o}");
+    assert!(o.contains("Test klasörü silindi."), "{o}");
+}

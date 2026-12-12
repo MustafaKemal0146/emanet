@@ -45,11 +45,17 @@ sürücü bu aşamanın dışında.
   kesilirse nesne "sahipsiz" kalır ve onarım onu geri ekleyebilirdi; silinen dosya geri gelirdi. Bunu
   önlemek için silinecek kimlikler bağlanmadan önce bu günlüğe yazılır; açılışta günlükteki ve hiçbir
   dizinden erişilmeyen nesneler silinir.
-- **Kabul edilen iki ara durum** (veri kaybı yok, kullanıcıya gösterilir):
-  - Üstüne yazma kesilirse yeni içerik sahipsiz kalabilir; `onar --ekle` onu "ad (2).uzantı" olarak geri
-    ekler (§7.3'teki davranış).
-  - Klasörler arası taşıma önce hedefe ekleyip sonra kaynaktan çıkarır. Arada kesilirse dosya iki yerde
-    görünür; `onar` bunu "iki yerde kayıtlı" diye bildirir.
+- **Birden çok dizini değiştiren işlemler tek onaydır.** Klasörler arası taşıma hem kaynak hem hedef
+  klasörü değiştirir. İki zincir birleştirilir; her dizin bir kez, en derindekinden köke doğru yazılır ve
+  kök yine tek onay anıdır. Kesilirse dosya ya eski yerinde ya yeni yerindedir.
+  *Geçmiş:* ilk sürüm önce hedefe ekleyip sonra kaynaktan çıkarıyordu ve arada kesilirse dosya iki yerde
+  görünüyordu. `emanet usb-testi` ile yapılan öldürme denemesi bunun zararsız olmadığını gösterdi: iki
+  kayıttan biri silinince ortak nesne de siliniyor, diğer kayıt "dosya nesnesi eksik" hâline düşüyordu.
+  Taşıma tek onaya çevrildi. Eski bir kasada iki yerde kayıtlı nesne kalmışsa açılış bunu sayar
+  (`AcilisRaporu::cift`) ve silme, başka bir kayıttan hâlâ erişilen nesneyi silmez.
+- **Kabul edilen ara durum** (veri kaybı yok, kullanıcıya gösterilir): üstüne yazma ya da yeni dosya ekleme
+  kesilirse yeni içerik sahipsiz kalabilir; `onar --ekle` onu geri ekler, ad doluysa "ad (2).uzantı"
+  olarak (§7.3'teki davranış).
 - **Bozuk nesne asla silinmez**, yalnızca raporlanır (§9).
 - **Yer kalmadı** hatası (`ENOSPC`) ayrı bir hata türüdür; yarım kalan `.gecici` dosya silinir.
 
@@ -140,11 +146,14 @@ arada çekilebilir. Tasarım:
 | Rastgele işlem dizileri, modelle karşılaştırma | `crates/emanet-vault/tests/model.rs` | aynı |
 | Depodaki örnek kasa (biçim uyumluluğu) | `crates/emanet-vault/tests/uyumluluk.rs` | aynı |
 | Komut satırı uçtan uca | `crates/emanet-cli/tests/cli.rs` | `cargo test -p emanet-cli` |
+| Yazan süreci rastgele anlarda öldürme (USB testinin otomatik benzeri) | `cli.rs`, `usb_testi_oldurme_sonrasi_tutarli` | aynı |
 | Fuzz: kasa başlığı, üst veri ve dizin kayıtları, ham nesne, doğrulanmış düz metin akışı, kurtarma anahtarı | `fuzz/fuzz_targets/` | `cd fuzz && cargo +nightly fuzz run <hedef>` |
 | Linux ve Windows | `.github/workflows/ci.yml` | her push'ta (fuzz hedefleri 30'ar saniye) |
 
 Örnek kasa Linux'ta üretildi ve CI'da Windows'ta da açılıyor; bu, §13'teki çapraz platform maddesinin
-ilk karşılığıdır. Gerçek USB çekme denemesi henüz yapılmadı; el kitabı `docs/USB-TESTI.md`'de.
+ilk karşılığıdır. Gerçek USB çekme denemesi henüz yapılmadı; el kitabı ve yardımcı komut
+(`emanet usb-testi`) [USB-TESTI.md](USB-TESTI.md)'de. Komutun otomatik öldürme denemesi (release derleme,
+40 tur, yaklaşık 80 öldürme, sonunda 4.685 dosya) düzeltmeden sonra temiz geçti.
 
 **Fuzz sonuçları (12 Aralık 2026, 4 çekirdek):** beş hedef ilk turda 4'er dakika, düzeltmeden sonra
 2–5 dakika daha çalıştı (toplam yaklaşık 170 milyon deneme). Tek bulgu `nesne_duz` hedefinden geldi:

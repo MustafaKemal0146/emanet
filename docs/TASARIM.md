@@ -487,7 +487,8 @@ gösterilir. Emanet, dışa aktarılan kopyayı izlemez ya da silmez.
 
 ### 7.6 Silme ve yeniden adlandırma
 
-- Yeniden adlandırma ve taşıma yalnızca dizin nesnelerini değiştirir.
+- Yeniden adlandırma ve taşıma yalnızca dizin nesnelerini değiştirir. Klasörler arası taşıma iki dizini
+  değiştirir ama tek onayla yazılır (§9, kural 3): dosya hiçbir anda iki yerde ya da hiçbir yerde görünmez.
 - Silme önce dizin kaydını kaldırır, sonra nesne dosyasını siler. Silinen şifreli veri flash bellekte fiziksel
   olarak kalabilir (bkz. [10.4](#104-silme-ve-flash-bellek)).
 - **Öneri:** v1'de çöp kutusu yok, silmeden önce onay sorulur.
@@ -555,6 +556,9 @@ kaydı ya da "kirli" birim kalabilir. Bu yüzden Emanet hiçbir zaman bir dosyan
    2. Mevcut sürüm `<kimlik>.mkc.onceki` adına çevrilir.
    3. `.gecici` → `.mkc`.
    4. `.onceki` silinir.
+   Bir işlem birden çok dizini değiştiriyorsa (taşıma) hepsi bu sırayla, en derindekinden köke doğru
+   ve her biri bir kez yazılır; kökün yazılması tek onay anıdır. Açılış her dizin için üst dizinin
+   kaydettiği özete uyan sürümü seçtiğinden yarım kalan işlem bütünüyle geri alınır.
 4. **Kasa başlığı:** önce `kasa.emanet.yedek`, sonra `kasa.emanet` aynı yöntemle yazılır. İkisi aynı anda bozuk
    olamaz.
 
@@ -570,7 +574,8 @@ kaydı ya da "kirli" birim kalabilir. Bu yüzden Emanet hiçbir zaman bir dosyan
 "Güvenle çıkarabilirsin" denir. Yazma sürerken pencere kapatılmak istenirse uyarılır.
 
 **Test:** bu bölüm en çok test edilecek bölümdür (bkz. [13](#13-test-ve-doğrulama-planı)): her yazma adımının
-arasında süreci öldüren hata enjeksiyonu testleri ve gerçek USB çekme denemeleri.
+arasında süreci öldüren hata enjeksiyonu testleri ve gerçek USB çekme denemeleri
+([USB-TESTI.md](USB-TESTI.md)).
 
 ---
 
@@ -666,7 +671,7 @@ emanet-gui (Tauri)      emanet-cli
 | `emanet-core` | Kripto, anahtar hiyerarşisi, ikili biçimler (başlık, nesne, dizin), STREAM okuma/yazma | Dosya sistemi, USB, arayüz. Bayt dizileri ve okuyucu/yazıcı arayüzleriyle çalışır |
 | `emanet-vault` | Kasa işlemleri: kur, aç, ekle, sil, taşı, şifre değiştir, anahtar yenile, onarım taraması, kilit sayacı, atomik yazma | Arayüz. Platforma özgü kısımlar (fsync, mlock) küçük bir katmanda |
 | `emanet-platform` | İşletim sistemine özgü süreç sertleştirme (çekirdek dökümü, `ptrace`, Windows hata raporu) ve anahtarlar için kilitli bellek havuzu. Çalışma alanında `unsafe` yalnızca burada, gerekçesiyle | Kasa işlemleri |
-| `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `koruma-artir`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar` (ayrıntı: `emanet --yardim`) | |
+| `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `koruma-artir`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar`, `usb-testi` (ayrıntı: `emanet --yardim`) | |
 | `emanet-gui` | Tauri arayüzü; tasarım sistemi ve maket onayından sonra | Kripto ayrıntısı |
 | `emanet-drive` | Sanal sürücü: Linux FUSE, Windows WinFsp | Karar verilirse, en son |
 

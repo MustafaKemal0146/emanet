@@ -11,6 +11,7 @@
 //! (`.mkc`, `.onceki` ya da `.gecici`) seçilir. Böylece ya işlemin tamamı ya da hiçbiri
 //! görünür (TASARIM.md §9'un dizin kuralının zincire genişletilmiş hâli).
 
+use std::collections::HashMap;
 use std::fs::{self, File};
 use std::io::{BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -111,6 +112,10 @@ pub struct AcilisRaporu {
     pub bozuk: Vec<(String, String)>,
     /// Yarım kalmış "anahtarı yenile" işlemi var mı?
     pub yenileme_yarim: bool,
+    /// İki klasörde birden kayıtlı nesne sayısı. Taşıma tek onaylı olduğundan yalnızca eski
+    /// bir sürümün yarım bıraktığı taşımadan kalabilir; bu kayıtlar silinirken ortak nesne
+    /// diğer kayıt yüzünden korunur.
+    pub cift: usize,
 }
 
 /// Bellekteki bir dizin.
@@ -556,7 +561,15 @@ impl Kasa {
     /// an onay anıdır; ardından `.onceki` sürümler silinir. Hata olursa açılıştaki tutarlılık
     /// taraması yeniden çalıştırılır ki bellekteki görüntü diskle uyuşsun.
     pub(crate) fn zinciri_yaz(&mut self, zincir: Vec<Dizin>) -> KasaSonuc<()> {
-        let sonuc = self.zinciri_yaz_ic(zincir);
+        self.agaci_yaz(zincir.into_iter().enumerate().collect())
+    }
+
+    /// Değişen dizinleri (derinlik, dizin) tek onayla yazar: en derindekiler önce, her dizin bir
+    /// kez, kök en son. Her dizinin içindeki alt dizin kayıtlarının özeti, o alt dizin bu
+    /// turda yazıldıysa yenisiyle değiştirilir. Kök yazılmadan kesilirse açılış her dizin için
+    /// üstünün beklediği eski sürümü (`.onceki`) seçer, yani ya hepsi ya hiçbiri.
+    pub(crate) fn agaci_yaz(&mut self, dizinler: Vec<(usize, Dizin)>) -> KasaSonuc<()> {
+        let sonuc = self.agaci_yaz_ic(dizinler);
         if sonuc.is_err() {
             if let Ok(r) = self.acilis_taramasi() {
                 self.rapor = r;
@@ -565,23 +578,39 @@ impl Kasa {
         sonuc
     }
 
-    fn zinciri_yaz_ic(&self, mut zincir: Vec<Dizin>) -> KasaSonuc<()> {
+    fn agaci_yaz_ic(&self, mut dizinler: Vec<(usize, Dizin)>) -> KasaSonuc<()> {
+        if !dizinler
+            .iter()
+            .any(|(_, d)| d.kimlik == self.alt.kok_kimlik)
+        {
+            return Err(KasaHatasi::GecersizIslem("zincir kökten başlamıyor"));
+        }
         let simdi = self.simdi();
-        let mut cocuk: Option<(NesneKimligi, [u8; 32])> = None;
-        for d in zincir.iter_mut().rev() {
-            if let Some((kimlik, ozet)) = cocuk {
-                let k = d
-                    .kayitlar
-                    .iter_mut()
-                    .find(|k| k.kimlik == kimlik)
-                    .ok_or(KasaHatasi::GecersizIslem("zincir bozuk"))?;
-                k.baslik_ozeti = ozet;
-                k.degistirilme = simdi;
+        dizinler.sort_by_key(|d| std::cmp::Reverse(d.0));
+        let mut yazilan: HashMap<NesneKimligi, [u8; 32]> = HashMap::new();
+        for (_, d) in dizinler.iter_mut() {
+            for k in d.kayitlar.iter_mut() {
+                if k.tur == KayitTuru::Dizin {
+                    if let Some(ozet) = yazilan.get(&k.kimlik) {
+                        k.baslik_ozeti = *ozet;
+                        k.degistirilme = simdi;
+                    }
+                }
             }
-            cocuk = Some((d.kimlik, self.dizin_yaz(d)?));
+            let ozet = self.dizin_yaz(d)?;
+            if yazilan.insert(d.kimlik, ozet).is_some() {
+                return Err(KasaHatasi::GecersizIslem("aynı dizin iki kez yazılacaktı"));
+            }
+        }
+        // Yazılan her dizin (kök hariç) üstünde yazılmış olmalı; yoksa yeni sürümüne kökten
+        // ulaşılamaz ve açılış onu geri alır.
+        for (_, d) in &dizinler {
+            if d.kimlik != self.alt.kok_kimlik && !yazilan.contains_key(&d.ust) {
+                return Err(KasaHatasi::GecersizIslem("zincir bozuk"));
+            }
         }
         // Onaylandı. Eski sürümleri temizle; temizlenemeyenleri bir sonraki açılış siler.
-        for d in &zincir {
+        for (_, d) in &dizinler {
             let _ = fs::remove_file(sonekli(&nesne_yolu(&self.klasor, &d.kimlik), yazim::ONCEKI));
         }
         Ok(())
@@ -839,7 +868,15 @@ impl Kasa {
     fn gunlukle_sil(&mut self, zincir: Vec<Dizin>, silinecek: &[NesneKimligi]) -> KasaSonuc<()> {
         self.silme_gunlugu_yaz(silinecek)?;
         self.zinciri_yaz(zincir)?;
-        for kimlik in silinecek {
+        let mut silinecek = silinecek.to_vec();
+        if self.rapor.cift > 0 {
+            // Aynı nesne başka bir klasörde de kayıtlıysa nesne silinmez, yalnızca bu kayıt
+            // gider. Tarama onaydan sonra yapıldığı için yalnızca hâlâ erişilenleri korur.
+            let t = self.tara()?;
+            silinecek.retain(|k| !t.erisilen.contains(k));
+            self.rapor.cift = t.cift.len();
+        }
+        for kimlik in &silinecek {
             yazim::sil(&nesne_yolu(&self.klasor, kimlik), &self.ayarlar.kesici)?;
         }
         yazim::sil(&self.klasor.join(SILME_GUNLUGU), &self.ayarlar.kesici)
@@ -893,8 +930,8 @@ impl Kasa {
     }
 
     /// Taşır ya da yeniden adlandırır; yalnızca dizin nesneleri değişir (TASARIM.md §7.6).
-    /// Farklı klasörler arasında önce hedefe eklenir, sonra kaynaktan kaldırılır: arada
-    /// kesilirse kayıt iki yerde görünür ama hiçbir zaman kaybolmaz.
+    /// Farklı klasörler arasında da tek onaydır: kesilirse kayıt ya eski yerinde ya yeni
+    /// yerindedir, hiçbir zaman iki yerde birden ya da hiçbir yerde değildir.
     pub fn tasi(&mut self, kaynak: &str, hedef: &str) -> KasaSonuc<()> {
         self.yazilabilir()?;
         let kp = ad::parcala(kaynak)?;
@@ -923,15 +960,48 @@ impl Kasa {
             son.kayitlar[ki].degistirilme = self.simdi();
             return self.zinciri_yaz(hz);
         }
+        // Farklı klasörler: iki zincir birleştirilip tek onayla yazılır. Ortak üst dizinler
+        // bir kez yazılır; kaynak klasör hedefin üstündeyse (ya da tersi) değişiklikler aynı
+        // dizin üzerinde birleşir.
         let mut yeni = kayit.clone();
         yeni.ad = hedef_ad;
+        let kaynak_kimlik = kz.last().expect("zincir").kimlik;
         hz.last_mut().expect("zincir").kayitlar.push(yeni);
-        self.zinciri_yaz(hz)?;
-        // Ortak üst dizinlerin özeti değişti; kaynağı baştan çöz.
-        let (mut kz, _, ki) = self.ogeye_zincir(kaynak)?;
+        let mut dizinler: Vec<(usize, Dizin)> = hz.into_iter().enumerate().collect();
+        for (derinlik, d) in kz.into_iter().enumerate() {
+            if !dizinler.iter().any(|(_, x)| x.kimlik == d.kimlik) {
+                dizinler.push((derinlik, d));
+            }
+        }
+        let kaynak_dizin = dizinler
+            .iter_mut()
+            .find(|(_, d)| d.kimlik == kaynak_kimlik)
+            .map(|(_, d)| d)
+            .expect("kaynak klasör listede");
+        let once = kaynak_dizin.kayitlar.len();
+        kaynak_dizin
+            .kayitlar
+            .retain(|k| !(k.kimlik == kayit.kimlik && k.ad == kayit.ad));
+        if kaynak_dizin.kayitlar.len() + 1 != once {
+            return Err(KasaHatasi::GecersizIslem(
+                "taşınacak kayıt kaynakta bulunamadı",
+            ));
+        }
+        self.agaci_yaz(dizinler)
+    }
+
+    /// Bir dosya kaydını başka bir klasöre de ekler; eski sürümlerin yarım bıraktığı
+    /// taşımanın sonucunu üretmek için (yalnızca testler).
+    #[doc(hidden)]
+    pub fn test_kaydi_ikile(&mut self, kaynak: &str, hedef_klasor: &str) -> KasaSonuc<()> {
+        let (kz, _, ki) = self.ogeye_zincir(kaynak)?;
         let ki = ki.ok_or_else(|| KasaHatasi::Bulunamadi(kaynak.to_string()))?;
-        kz.last_mut().expect("zincir").kayitlar.remove(ki);
-        self.zinciri_yaz(kz)
+        let kayit = kz.last().expect("zincir").kayitlar[ki].clone();
+        let mut hz = self.zincir(&ad::parcala(hedef_klasor)?)?;
+        hz.last_mut().expect("zincir").kayitlar.push(kayit);
+        self.zinciri_yaz(hz)?;
+        self.rapor = self.acilis_taramasi()?;
+        Ok(())
     }
 
     /// Hata enjeksiyonu kesicisini değiştirir (yalnızca testler).

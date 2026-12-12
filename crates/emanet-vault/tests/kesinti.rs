@@ -145,9 +145,28 @@ fn ayni_klasorde_yeniden_adlandirma() {
     );
 }
 
+// Taşıma tek onaylıdır: hiçbir kesintide kayıt iki yerde birden görünmez (`birlesim` yok).
 #[test]
 fn klasorler_arasi_tasima() {
-    her_adimda("taşı", |k| drop(k.tasi("/a/b", "/c/b2")), true);
+    her_adimda("taşı", |k| drop(k.tasi("/a/b", "/c/b2")), false);
+}
+
+#[test]
+fn ust_klasore_tasima() {
+    her_adimda(
+        "üste taşı",
+        |k| drop(k.tasi("/a/b/derin.txt", "/a/derin.txt")),
+        false,
+    );
+}
+
+#[test]
+fn alt_klasore_tasima() {
+    her_adimda(
+        "alta taşı",
+        |k| drop(k.tasi("/kok.txt", "/a/b/kok.txt")),
+        false,
+    );
 }
 
 #[test]
