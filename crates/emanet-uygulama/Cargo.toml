@@ -1,0 +1,25 @@
+[package]
+name = "emanet-uygulama"
+description = "Emanet masaüstü uygulamasının hizmet katmanı: arayüz komutlarının Tauri'den bağımsız, test edilebilir hâli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+emanet-core.workspace = true
+emanet-vault.workspace = true
+zeroize.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sysinfo = { version = "0.33", default-features = false, features = ["disk"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

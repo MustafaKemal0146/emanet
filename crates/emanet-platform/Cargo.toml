@@ -1,0 +1,31 @@
+[package]
+name = "emanet-platform"
+description = "Emanet: işletim sistemine özgü süreç sertleştirme ve kilitli anahtar belleği"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[dependencies]
+emanet-core.workspace = true
+zeroize.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_System_Memory",
+    "Win32_System_Diagnostics_Debug",
+    "Win32_System_ErrorReporting",
+    "Win32_System_Threading",
+    "Win32_System_Kernel",
+] }
+
+# Bu crate'in tek işi işletim sistemi çağrıları olduğu için `unsafe` burada izinlidir
+# (TASARIM.md §12); çalışma alanının geri kalanında yasaktır.
+[lints.rust]
+unsafe_code = "allow"

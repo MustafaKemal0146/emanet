@@ -1,0 +1,15 @@
+/* Maket dışındaki küçük eklemeler: pencere tam ekran, metin seçimi yalnızca gereken yerde. */
+html, body, #kok { height: 100%; margin: 0; overflow: hidden; background: #071733; }
+body { user-select: none; -webkit-user-select: none; cursor: default; }
+input, textarea, pre, .secilebilir { user-select: text; -webkit-user-select: text; }
+.wb:focus-visible { outline: 2px solid #4F86EE; outline-offset: -2px; }
+
+/* Kurtarma anahtarını yazdırma: yalnızca #yazdir görünür. Ekranda gizlidir. */
+#yazdir { display: none; }
+@media print {
+  html, body { background: #fff !important; overflow: visible !important; height: auto !important; }
+  #kok > :not(#yazdir) { display: none !important; }
+  #yazdir { display: block !important; color: #0B1B33; font-family: "Inter", sans-serif; padding: 24mm 18mm; }
+  #yazdir h1 { font-size: 20pt; margin: 0 0 10mm; }
+  #yazdir .anahtar { font-family: "JetBrains Mono", monospace; font-size: 15pt; line-height: 1.9; letter-spacing: .04em; word-spacing: .4em; }
+}
