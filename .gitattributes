@@ -1,0 +1,4 @@
+# Örnek kasa ve şifreli nesneler ikili dosyadır; satır sonu dönüştürülmez.
+*.mkc binary
+kasa.emanet binary
+kasa.emanet.yedek binary
