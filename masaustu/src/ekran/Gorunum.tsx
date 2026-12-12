@@ -94,25 +94,140 @@ export function Gorunum({ v }: { v: any }) {
           {" "}
           <div style={{width: "400px", flex: "none", position: "relative", overflow: "hidden", background: "#0A1F44", color: "#fff", padding: "40px", boxSizing: "border-box", display: "flex", flexDirection: "column", justifyContent: "space-between"}}>
             {" "}
-            <svg width="620" height="620" viewBox="0 0 620 620" fill="none" aria-hidden="true" style={{position: "absolute", left: "-110px", top: "150px", animation: "spin 120s linear infinite"}}>
-              <circle cx="310" cy="310" r="300" stroke="#163A73" />
-              <circle cx="310" cy="310" r="240" stroke="#1E3F75" strokeDasharray="4 10" />
-              <circle cx="310" cy="310" r="180" stroke="#163A73" />
-              <path d="M310 0v36M310 584v36M0 310h36M584 310h36" stroke="#2F5596" />
-            </svg>
-            {" "}
-            <svg width="620" height="620" viewBox="0 0 620 620" fill="none" aria-hidden="true" style={{position: "absolute", left: "-110px", top: "150px", animation: "spinr 60s linear infinite"}}>
-              <circle cx="310" cy="310" r="120" stroke="#2F5596" strokeDasharray="2 8" />
-              <path d="M310 190a120 120 0 0 1 120 120" stroke="#7FA8F5" strokeWidth="2" strokeLinecap="round" />
+            <svg width="400" height="440" viewBox="0 0 400 440" fill="none" aria-hidden="true" style={{position: "absolute", left: "-20px", top: "96px"}}>
+              <defs>
+                <linearGradient id="izgaraSol" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stopColor="#0A1F44" stopOpacity=".95" />
+                  <stop offset=".35" stopColor="#0A1F44" stopOpacity="0" />
+                  <stop offset=".6" stopColor="#0A1F44" stopOpacity="0" />
+                  <stop offset="1" stopColor="#0A1F44" stopOpacity="1" />
+                </linearGradient>
+                <radialGradient id="izgaraIsik" cx=".55" cy=".52" r=".5">
+                  <stop offset="0" stopColor="#1D5BD8" stopOpacity=".35" />
+                  <stop offset="1" stopColor="#1D5BD8" stopOpacity="0" />
+                </radialGradient>
+              </defs>
+              <rect className="hucre" x="0" y="0" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.6s"}} />
+              <rect x="40" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="80" y="0" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.1s"}} />
+              <rect x="120" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="160" y="0" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "0.4s"}} />
+              <rect x="200" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="240" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="320" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="360" y="0" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="80" y="40" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "0.3s"}} />
+              <rect x="120" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="40" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "8.6s"}} />
+              <rect x="240" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="40" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="320" y="40" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.2s"}} />
+              <rect className="hucre" x="360" y="40" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "7.9s"}} />
+              <rect x="0" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="120" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="200" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="240" y="80" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="280" y="80" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.9s"}} />
+              <rect className="hucre" x="320" y="80" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.5s"}} />
+              <rect className="hucre" x="360" y="80" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "4.0s"}} />
+              <rect className="hucre" x="0" y="120" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.2s"}} />
+              <rect x="40" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="120" y="120" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "7.0s"}} />
+              <rect x="160" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="120" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.2s"}} />
+              <rect x="240" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="320" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="360" y="120" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="80" y="160" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "4.8s"}} />
+              <rect className="hucre" x="120" y="160" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "2.8s"}} />
+              <rect className="hucre" x="160" y="160" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "6.9s"}} />
+              <rect x="200" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="240" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="320" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="360" y="160" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="120" y="200" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.2s"}} />
+              <rect x="160" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="200" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.4s"}} />
+              <rect x="240" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="320" y="200" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.9s"}} />
+              <rect x="360" y="200" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="120" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="240" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.8s"}} />
+              <rect x="240" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="280" y="240" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.4s"}} />
+              <rect className="hucre" x="320" y="240" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "7.6s"}} />
+              <rect x="360" y="240" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="40" y="280" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "8.8s"}} />
+              <rect x="80" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="120" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="200" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="240" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="280" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="320" y="280" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="360" y="280" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.5s"}} />
+              <rect x="0" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="40" y="320" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.4s"}} />
+              <rect className="hucre" x="80" y="320" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "0.5s"}} />
+              <rect x="120" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="320" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "3.7s"}} />
+              <rect x="240" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="280" y="320" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "7.5s"}} />
+              <rect x="320" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="360" y="320" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="120" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="200" y="360" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "4.8s"}} />
+              <rect className="hucre" x="240" y="360" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "5.3s"}} />
+              <rect x="280" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="320" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="360" y="360" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="0" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="40" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="80" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="120" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="160" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect x="200" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="240" y="400" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "1.3s"}} />
+              <rect x="280" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect className="hucre" x="320" y="400" width="30" height="30" rx="7" fill="#3B7BF0" fillOpacity=".75" style={{animationDelay: "0.5s"}} />
+              <rect x="360" y="400" width="30" height="30" rx="7" fill="#ffffff" fillOpacity=".04" stroke="#ffffff" strokeOpacity=".06" />
+              <rect width="400" height="440" fill="url(#izgaraIsik)" />
+              <rect width="400" height="440" fill="url(#izgaraSol)" />
             </svg>
             {" "}
             <div style={{position: "absolute", left: "160px", top: "420px", width: "80px", height: "80px"}} aria-hidden="true">
               {" "}
-              <span style={{position: "absolute", inset: "0", borderRadius: "50%", border: "2px solid #7FA8F5", animation: "pulse 2.4s ease-out infinite"}} />
+              <span style={{position: "absolute", inset: "0", borderRadius: "22px", border: "2px solid #7FA8F5", animation: "pulse 2.4s ease-out infinite"}} />
               {" "}
-              <span style={{position: "absolute", inset: "0", borderRadius: "50%", border: "2px solid #7FA8F5", animation: "pulse 2.4s ease-out 1.2s infinite"}} />
+              <span style={{position: "absolute", inset: "0", borderRadius: "22px", border: "2px solid #7FA8F5", animation: "pulse 2.4s ease-out 1.2s infinite"}} />
               {" "}
-              <span style={{position: "absolute", inset: "0", borderRadius: "50%", background: "#1D5BD8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 8px #12305F"}}>
+              <span style={{position: "absolute", inset: "0", borderRadius: "22px", background: "#1D5BD8", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 8px #12305F, 0 18px 40px rgba(29,91,216,.45)"}}>
                 <svg className="ic ic28" viewBox="0 0 24 24" style={{color: "#fff"}}>
                   <path d={v.heroIcon} />
                 </svg>
@@ -1466,8 +1581,14 @@ export function Gorunum({ v }: { v: any }) {
                       <div style={{position: "relative", width: "128px", height: "128px"}}>
                         {" "}
                         <svg width="128" height="128" viewBox="0 0 128 128" aria-hidden="true">
-                          <circle cx="64" cy="64" r="54" fill="none" stroke="#E3EDFF" strokeWidth="10" />
-                          <circle cx="64" cy="64" r="54" fill="none" stroke="#1D5BD8" strokeWidth="10" strokeLinecap="round" strokeDasharray="339.3" transform="rotate(-90 64 64)" style={{strokeDashoffset: v.gaugeOff, animation: "gauge 1.2s cubic-bezier(.2,.8,.2,1) both", transition: "stroke-dashoffset .6s"}} />
+                          <defs>
+                            <mask id="gostergeMaske">
+                              <circle cx="64" cy="64" r="54" fill="none" stroke="#ffffff" strokeWidth="14" strokeDasharray="339.3" transform="rotate(-90 64 64)" style={{strokeDashoffset: v.gaugeOff, animation: "gauge 1.2s cubic-bezier(.2,.8,.2,1) both", transition: "stroke-dashoffset .6s"}} />
+                            </mask>
+                          </defs>
+                          <circle cx="64" cy="64" r="54" fill="none" stroke="#E3EDFF" strokeWidth="10" strokeDasharray="41.47 7" transform="rotate(-90 64 64)" />
+                          <circle cx="64" cy="64" r="54" fill="none" stroke="#1D5BD8" strokeWidth="10" strokeDasharray="41.47 7" transform="rotate(-90 64 64)" mask="url(#gostergeMaske)" />
+                          <circle cx="64" cy="64" r="40" fill="none" stroke="#E3EDFF" strokeDasharray="2 5" />
                         </svg>
                         {" "}
                         <div style={{position: "absolute", inset: "0", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center"}}>
@@ -2118,10 +2239,51 @@ export function Gorunum({ v }: { v: any }) {
                         {" "}
                         <div className="an" style={{display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "56px 24px", textAlign: "center"}}>
                           {" "}
-                          <span style={{width: "72px", height: "72px", borderRadius: "18px", background: "#E3EDFF", color: "#1D5BD8", display: "flex", alignItems: "center", justifyContent: "center"}}>
-                            <svg className="ic ic40" viewBox="0 0 24 24" aria-hidden="true">
-                              <path d={v.emptyIc} />
+                          <span style={{position: "relative", width: "244px", height: "104px", display: "flex", alignItems: "center", justifyContent: "center"}}>
+                            <svg width="244" height="104" viewBox="0 0 244 104" aria-hidden="true" style={{position: "absolute", inset: "0"}}>
+                              <defs>
+                                <radialGradient id="bosSolma" cx=".5" cy=".5" r=".6">
+                                  <stop offset=".45" stopColor="#ffffff" stopOpacity="0" />
+                                  <stop offset="1" stopColor="#ffffff" stopOpacity="1" />
+                                </radialGradient>
+                              </defs>
+                              <rect x="0" y="0" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="28" y="0" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="56" y="0" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="84" y="0" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="112" y="0" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="140" y="0" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="168" y="0" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="196" y="0" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="224" y="0" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="0" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="28" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="56" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="168" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="196" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="224" y="28" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="0" y="56" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="28" y="56" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="56" y="56" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="168" y="56" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="196" y="56" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="224" y="56" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="0" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="28" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="56" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="84" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="112" y="84" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="140" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="168" y="84" width="20" height="20" rx="5" fill="#1D5BD8" fillOpacity=".55" />
+                              <rect x="196" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect x="224" y="84" width="20" height="20" rx="5" fill="#E3EDFF" fillOpacity="1" />
+                              <rect width="244" height="104" fill="url(#bosSolma)" />
                             </svg>
+                            <span style={{position: "relative", width: "72px", height: "72px", borderRadius: "18px", background: "#1D5BD8", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 12px 28px rgba(29,91,216,.28)"}}>
+                              <svg className="ic ic40" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d={v.emptyIc} />
+                              </svg>
+                            </span>
                           </span>
                           {" "}
                           <div style={{fontSize: "16px", fontWeight: "600"}}>

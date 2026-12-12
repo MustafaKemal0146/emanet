@@ -67,6 +67,9 @@ button,input,select{font:inherit}
 @keyframes gauge{from{stroke-dashoffset:339.3}}
 @keyframes stripe{to{background-position:23px 0}}
 @keyframes blink{50%{opacity:.35}}
+@keyframes hucre{0%,100%{fill-opacity:.75}50%{fill-opacity:.18}}
+.hucre{animation:hucre 6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.hucre{animation:none}}
 .an{animation:in .38s cubic-bezier(.2,.8,.2,1) both}.anr{animation:inr .32s cubic-bezier(.2,.8,.2,1) both}
 .pop{animation:pop .24s cubic-bezier(.2,.8,.2,1) both}.fd{animation:fd .2s both}
 .shA{animation:shA .4s ease both}.shB{animation:shB .4s ease both}
