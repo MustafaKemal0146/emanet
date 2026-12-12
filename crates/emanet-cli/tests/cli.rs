@@ -121,6 +121,9 @@ fn temel_akis() {
 
     let bilgi = basarili(&kasa, &p, &["bilgi"]);
     assert!(bilgi.contains("128 MiB"), "{bilgi}");
+    if cfg!(any(target_os = "linux", windows)) {
+        assert!(bilgi.contains("Anahtar belleği: kilitli"), "{bilgi}");
+    }
     // Korumayı artır: yalnızca güçlendirir, şifre aynı kalır.
     basarili(
         &kasa,

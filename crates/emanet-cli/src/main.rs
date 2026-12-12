@@ -283,6 +283,12 @@ fn calistir(argumanlar: impl IntoIterator<Item = String>) -> Result<(), Hata> {
                     "kapalı"
                 }
             );
+            let bellek = match emanet_platform::havuz_durumu() {
+                Some(d) if d.kilitli => "kilitli (takas alanına yazılmaz)",
+                Some(_) => "kilitlenemedi (işletim sistemi izin vermedi)",
+                None => "kilitli bellek ayrılamadı",
+            };
+            println!("Anahtar belleği: {bellek}");
             Ok(())
         }
         "listele" | "ls" => {

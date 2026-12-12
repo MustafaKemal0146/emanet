@@ -245,7 +245,10 @@ dependencies = [
 name = "emanet-platform"
 version = "0.1.0"
 dependencies = [
+ "emanet-core",
  "libc",
+ "windows-sys",
+ "zeroize",
 ]
 
 [[package]]

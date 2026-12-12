@@ -107,14 +107,27 @@ arada çekilebilir. Tasarım:
 
 ## 7. Süreç sertleştirme ve bellek
 
-- `emanet-platform` programın başında Linux'ta `RLIMIT_CORE=0` ve `PR_SET_DUMPABLE=0` uygular. İkincisi
-  aynı kullanıcının başka süreçlerinin bu sürecin belleğini okumasını da engeller.
-- Windows'ta henüz adım yok (Windows Hata Bildirimi dökümleri süreç düzeyinde güvenilir kapatılamıyor).
-- **Ertelenen:** ana anahtarın `mlock`/`VirtualLock` ile kilitli bellekte tutulması (§10.1). Anahtarlar
-  şu an yapıların içinde taşınıyor; kilitlemek için sabit adresli bir tampona taşınmaları gerekiyor.
-  `mlockall` kullanılmadı: Argon2id'nin 1 GiB'a varan belleği varsayılan `RLIMIT_MEMLOCK` sınırını aşar ve
-  bellek ayırma hatasına yol açar. Arayüz aşamasından önce yapılacak.
-- Anahtarlar ve şifreler `zeroize` ile işi bitince sıfırlanır.
+- `emanet-platform` programın başında, şifre sorulmadan önce çalışır. Çalışma alanında `unsafe` yalnızca
+  bu crate'tedir; her çağrının yanında gerekçesi yazılıdır.
+- **Linux:** `RLIMIT_CORE=0` ve `PR_SET_DUMPABLE=0`. İkincisi aynı kullanıcının başka süreçlerinin bu
+  sürecin belleğini `/proc/<pid>/mem` ya da `ptrace` ile okumasını da engeller.
+- **Windows:** `SetErrorMode` ile çökme penceresi kapatılır, `WerSetFlags(NOHEAP)` ile Windows Hata
+  Bildirimi'ne yığın belleğini dökümden çıkarması söylenir, yakalanmayan istisnada süreç rapor
+  oluşmadan `TerminateProcess` ile sonlandırılır. Sınır: sistem yöneticisinin kayıt defterinden
+  açtığı yerel döküm (LocalDumps) ayarı ve `__fastfail` ile biten çökmeler süreç tarafından tam
+  engellenemez. Kayıt defterine yazmak (`WerAddExcludedApplication`) bilgisayarda iz bırakacağı için
+  bilerek kullanılmadı.
+- **Kilitli anahtar belleği:** 16 KiB'lık bir bölge ayrılıp kilitlenir (Linux `mlock` + `MADV_DONTDUMP`,
+  Windows `VirtualLock`) ve 32 baytlık 512 yuvaya bölünür. Çekirdekteki her `Anahtar32` (ana anahtar,
+  KEK, alt anahtarlar, kurtarma anahtarı) bir yuvada durur; yuva bırakılınca sıfırlanır. Çekirdek
+  işletim sistemini bilmez: `emanet_core::kilitli` yalnızca bir arayüz tanımlar, platform katmanı
+  havuzu oraya kaydeder. Havuz dolarsa ya da kilitleme reddedilirse anahtarlar sıradan yığında tutulur
+  ve `emanet bilgi` bunu "Anahtar belleği" satırında gösterir.
+- **Kapsam dışı kalanlar:** Argon2id'nin çalışma belleği (128 MiB–1 GiB) kilitlenemeyecek kadar büyük;
+  `argon2` kütüphanesi işi bitince onu sıfırlar. Dosya başına şifreleyici durumu (XChaCha20 anahtarı)
+  kısa ömürlüdür ve `chacha20poly1305` tarafından bırakılırken sıfırlanır, ama kilitli değildir.
+  Şifre metni (`Sifre`) ve çözülmüş dosya içeriği sıfırlanır, kilitlenmez. `mlockall` kullanılmadı:
+  Argon2id belleği varsayılan `RLIMIT_MEMLOCK` sınırını aşar ve bellek ayırma hatasına yol açar.
 
 ## 8. Testler
 

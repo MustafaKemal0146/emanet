@@ -15,31 +15,65 @@ use unicode_normalization::UnicodeNormalization;
 use zeroize::{Zeroize, Zeroizing};
 
 use crate::hata::{Hata, Sonuc};
+use crate::kilitli::{self, AnahtarYuvasi};
 use crate::nesne::NesneKimligi;
 use crate::rastgele;
 
 /// 32 baytlık gizli anahtar. Bellekten düşerken sıfırlanır; `Debug` içeriği göstermez.
-#[derive(Clone)]
-pub struct Anahtar32(Zeroizing<[u8; 32]>);
+/// Platform katmanı bir depo kaydetmişse kilitli bellekte durur (bkz. [`crate::kilitli`]).
+pub struct Anahtar32(Ic);
+
+enum Ic {
+    Yigin(Box<Zeroizing<[u8; 32]>>),
+    Kilitli(Box<dyn AnahtarYuvasi>),
+}
 
 impl Anahtar32 {
-    /// Baytlardan anahtar.
+    /// Sıfırlanmış anahtar yeri: varsa kilitli bellekte, yoksa yığında.
+    fn bos() -> Self {
+        match kilitli::ayir() {
+            Some(y) => Self(Ic::Kilitli(y)),
+            None => Self(Ic::Yigin(Box::new(Zeroizing::new([0u8; 32])))),
+        }
+    }
+    fn ic_mut(&mut self) -> &mut [u8; 32] {
+        match &mut self.0 {
+            Ic::Yigin(b) => b,
+            Ic::Kilitli(y) => y.baytlar_mut(),
+        }
+    }
+    /// Baytlardan anahtar. Verilen kopya sıfırlanır.
     pub fn yeni(b: [u8; 32]) -> Self {
-        let mut a = Zeroizing::new([0u8; 32]);
-        a.copy_from_slice(&b);
+        let mut a = Self::bos();
+        a.ic_mut().copy_from_slice(&b);
         let mut b = b;
         b.zeroize();
-        Self(a)
+        a
     }
     /// Rastgele anahtar.
     pub fn rastgele() -> Sonuc<Self> {
-        let mut a = Zeroizing::new([0u8; 32]);
-        rastgele::doldur(&mut a[..])?;
-        Ok(Self(a))
+        let mut a = Self::bos();
+        rastgele::doldur(&mut a.ic_mut()[..])?;
+        Ok(a)
     }
     /// Ham baytlar. Yalnızca kripto yapı taşlarına verilmek içindir.
     pub fn baytlar(&self) -> &[u8; 32] {
-        &self.0
+        match &self.0 {
+            Ic::Yigin(b) => b,
+            Ic::Kilitli(y) => y.baytlar(),
+        }
+    }
+    /// Anahtar kilitli bellekte mi?
+    pub fn kilitli_mi(&self) -> bool {
+        matches!(self.0, Ic::Kilitli(_))
+    }
+}
+
+impl Clone for Anahtar32 {
+    fn clone(&self) -> Self {
+        let mut a = Self::bos();
+        a.ic_mut().copy_from_slice(self.baytlar());
+        a
     }
 }
 
@@ -168,11 +202,11 @@ pub fn kek_turet(
     let params = Params::new(p.bellek_kib, p.tekrar, p.paralellik, Some(32))
         .map_err(|_| Hata::ZayifParametre)?;
     let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
-    let mut cikti = Zeroizing::new([0u8; 32]);
+    let mut cikti = Anahtar32::bos();
     argon
-        .hash_password_into(sifre.baytlar(), tuz, &mut cikti[..])
+        .hash_password_into(sifre.baytlar(), tuz, &mut cikti.ic_mut()[..])
         .map_err(|_| Hata::ZayifParametre)?;
-    Ok(Anahtar32(cikti))
+    Ok(cikti)
 }
 
 /// HKDF-SHA-256: `ikm`, isteğe bağlı tuz ve parça parça `info` ile `cikti`yı doldurur.
@@ -199,19 +233,19 @@ pub struct AltAnahtarlar {
 impl AltAnahtarlar {
     /// TASARIM.md §4.2 tablosundaki bağlam metinleriyle alt anahtarları türetir.
     pub fn turet(mk: &AnaAnahtar, kasa_kimligi: &[u8; 16]) -> Self {
-        let mut k_dosya = Zeroizing::new([0u8; 32]);
+        let mut k_dosya = Anahtar32::bos();
         hkdf(
             mk.baytlar(),
             None,
             &[b"emanet/v1/dosya", kasa_kimligi],
-            &mut k_dosya[..],
+            &mut k_dosya.ic_mut()[..],
         );
-        let mut k_dizin = Zeroizing::new([0u8; 32]);
+        let mut k_dizin = Anahtar32::bos();
         hkdf(
             mk.baytlar(),
             None,
             &[b"emanet/v1/dizin", kasa_kimligi],
-            &mut k_dizin[..],
+            &mut k_dizin.ic_mut()[..],
         );
         let mut kok = [0u8; 16];
         hkdf(
@@ -222,8 +256,8 @@ impl AltAnahtarlar {
         );
         Self {
             kasa_kimligi: *kasa_kimligi,
-            k_dosya: Anahtar32(k_dosya),
-            k_dizin: Anahtar32(k_dizin),
+            k_dosya,
+            k_dizin,
             kok_kimlik: NesneKimligi(kok),
         }
     }

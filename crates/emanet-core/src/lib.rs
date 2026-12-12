@@ -17,6 +17,7 @@ pub mod base32;
 pub mod dolgu;
 pub mod hata;
 pub mod kasa_basligi;
+pub mod kilitli;
 pub mod kurtarma;
 pub mod nesne;
 pub mod ortak;
