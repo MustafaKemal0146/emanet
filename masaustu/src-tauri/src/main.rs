@@ -270,7 +270,9 @@ async fn program_ekle(k: State<'_, Kabuk>, sistem: Sistem) -> Sonuc<Vec<ProgramD
             ));
         }
         usb::hazirla(&usb_kok, &kaynak, &[sistem])?;
-        Ok(usb::programlar(&usb_kok.join("Emanet").join(sistem.klasor())))
+        Ok(usb::programlar(
+            &usb_kok.join("Emanet").join(sistem.klasor()),
+        ))
     })
     .await
 }
@@ -373,7 +375,8 @@ fn main() {
             sistem,
         ])
         .on_window_event(|pencere, olay| {
-            if let tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed = olay {
+            if let tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed = olay
+            {
                 // Pencere kapanırken anahtarlar bellekten silinir.
                 if let Some(k) = pencere.try_state::<Kabuk>() {
                     if let Ok(mut u) = k.uyg.try_lock() {

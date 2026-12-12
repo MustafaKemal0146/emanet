@@ -1,0 +1,129 @@
+# Sürüm paketleri. Yalnızca "v" ile başlayan bir etiket gönderildiğinde ya da elle
+# (Actions > Sürüm > Run workflow) çalışır. Etiketle çalıştığında GitHub'da TASLAK sürüm açar;
+# taslak herkese görünmez, yayımlamak elle yapılır.
+#
+# Windows için sabit WebView2: depo değişkenleri (Settings > Variables) WEBVIEW2_SABIT_URL ve
+# WEBVIEW2_SABIT_SHA256 verilirse Microsoft'un "Fixed Version" .cab dosyası indirilir, özeti
+# doğrulanır ve programın yanına webview2/ klasörü olarak konur. Verilmezse program bilgisayarda
+# kurulu WebView2'yi kullanır (Windows 11'de hazır gelir, güncel Windows 10'da da vardır).
+name: Sürüm
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  linux:
+    name: Linux paketi (AppImage + statik komut satırı)
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-unknown-linux-musl
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: masaustu/package-lock.json
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf file
+      - name: Statik komut satırı
+        run: cargo build --release --locked --target x86_64-unknown-linux-musl -p emanet-cli
+      - name: AppImage
+        working-directory: masaustu
+        run: |
+          npm ci
+          npx tauri build --bundles appimage
+      - name: Klasörü topla
+        run: |
+          mkdir -p paket/Emanet/linux
+          cp target/x86_64-unknown-linux-musl/release/emanet paket/Emanet/linux/emanet
+          cp masaustu/src-tauri/target/release/bundle/appimage/*.AppImage paket/Emanet/linux/EmanetKasa.AppImage
+          chmod +x paket/Emanet/linux/*
+          file paket/Emanet/linux/emanet | grep -Eq "static(ally|-pie) linked"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emanet-linux
+          path: paket/Emanet
+
+  windows:
+    name: Windows paketi (taşınabilir klasör)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: masaustu/package-lock.json
+      - name: Komut satırı
+        run: cargo build --release --locked -p emanet-cli
+      - name: Masaüstü uygulaması
+        working-directory: masaustu
+        run: |
+          npm ci
+          npx tauri build --no-bundle
+      - name: Klasörü topla
+        shell: pwsh
+        env:
+          WV2_URL: ${{ vars.WEBVIEW2_SABIT_URL }}
+          WV2_SHA: ${{ vars.WEBVIEW2_SABIT_SHA256 }}
+        run: |
+          $hedef = "paket/Emanet/windows"
+          New-Item -ItemType Directory -Force $hedef | Out-Null
+          Copy-Item target/release/emanet.exe $hedef/
+          Copy-Item masaustu/src-tauri/target/release/EmanetKasa.exe $hedef/
+          if ($env:WV2_URL) {
+            Invoke-WebRequest $env:WV2_URL -OutFile wv2.cab
+            $ozet = (Get-FileHash wv2.cab -Algorithm SHA256).Hash.ToLower()
+            if ($ozet -ne $env:WV2_SHA.ToLower()) { throw "WebView2 .cab özeti tutmadı: $ozet" }
+            New-Item -ItemType Directory -Force wv2 | Out-Null
+            expand.exe wv2.cab -F:* wv2 | Out-Null
+            $ic = Get-ChildItem wv2 -Directory | Select-Object -First 1
+            Move-Item $ic.FullName "$hedef/webview2"
+            if (-not (Test-Path "$hedef/webview2/msedgewebview2.exe")) { throw "webview2 klasörü eksik" }
+          } else {
+            Write-Output "::warning::WEBVIEW2_SABIT_URL verilmedi; paket kurulu WebView2'yi kullanacak."
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emanet-windows
+          path: paket/Emanet
+
+  taslak:
+    name: Taslak sürüm
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: indirilen
+      - name: Arşivler
+        run: |
+          surum="${GITHUB_REF_NAME}"
+          mkdir -p Emanet && cp -r indirilen/emanet-linux Emanet/linux && cp -r indirilen/emanet-windows Emanet/windows
+          chmod +x Emanet/linux/*
+          tar -czf "Emanet-${surum}-linux-x86_64.tar.gz" Emanet/linux
+          zip -qr "Emanet-${surum}-windows-x86_64.zip" Emanet/windows
+          zip -qr "Emanet-${surum}-ikisi-birden.zip" Emanet
+          sha256sum Emanet-*.tar.gz Emanet-*.zip > SHA256SUMS.txt
+      - name: Taslak oluştur (yayımlanmaz)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
+            --title "Emanet $GITHUB_REF_NAME" --notes "Taslak. Yayımlamadan önce elle kontrol edin." \
+            Emanet-*.tar.gz Emanet-*.zip SHA256SUMS.txt

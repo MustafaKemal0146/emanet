@@ -76,3 +76,46 @@ jobs:
           for t in $(cargo +nightly fuzz list); do
             cargo +nightly fuzz run "$t" -- -max_total_time=30 -rss_limit_mb=2048
           done
+
+  masaustu:
+    name: Masaüstü (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: masaustu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: masaustu/package-lock.json
+      - name: Linux bağımlılıkları (WebKitGTK)
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: masaustu/src-tauri
+      - run: npm ci
+      - name: Arayüz testleri
+        run: npx vitest run
+      - name: Arayüz derlemesi (tsc + vite)
+        run: npm run build
+      - name: Biçim
+        working-directory: masaustu/src-tauri
+        run: cargo fmt --check
+      - name: Clippy
+        working-directory: masaustu/src-tauri
+        run: cargo clippy --features tauri/custom-protocol --all-targets -- -D warnings
+      - name: Uygulama derlemesi
+        run: npx tauri build --no-bundle
