@@ -11,7 +11,8 @@ use serde::Serialize;
 pub struct UygulamaHatasi {
     /// Sabit kod: `yanlis_sifre`, `kilitli`, `kasa_yok`, `kasa_var`, `acik_degil`,
     /// `bulunamadi`, `zaten_var`, `gecersiz_ad`, `gecersiz`, `bozuk`, `yer_yok`,
-    /// `onarim_gerekli`, `yenileme_yarim`, `buyuk`, `gc`, `diger`.
+    /// `onarim_gerekli`, `yenileme_yarim`, `buyuk`, `dogrulama` (USB'ye kopyalanan program
+    /// SHA-256 denetiminden geçmedi), `gc`, `diger`.
     pub kod: &'static str,
     /// Türkçe ileti.
     pub mesaj: String,
@@ -73,6 +74,10 @@ impl From<std::io::Error> for UygulamaHatasi {
     fn from(e: std::io::Error) -> Self {
         if e.kind() == std::io::ErrorKind::StorageFull {
             return Self::yeni("yer_yok", "diskte yer kalmadı");
+        }
+        if e.kind() == std::io::ErrorKind::InvalidData {
+            // USB kurulumunda SHA-256 doğrulaması tutmadı; ileti kullanıcıya olduğu gibi gösterilir.
+            return Self::yeni("dogrulama", e.to_string());
         }
         Self::yeni("gc", format!("giriş/çıkış hatası: {e}"))
     }

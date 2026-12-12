@@ -265,6 +265,7 @@ dependencies = [
  "emanet-vault",
  "serde",
  "serde_json",
+ "sha2",
  "sysinfo",
  "tempfile",
  "thiserror",
