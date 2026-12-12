@@ -277,6 +277,9 @@ pub struct Etkinlik {
     pub tur: String,
     /// İleti.
     pub ileti: String,
+    /// Olayın olduğu sistem ("Windows", "Linux", "macOS").
+    #[serde(default)]
+    pub sistem: String,
 }
 
 /// Kasanın içinde saklanan tercihler.
@@ -1085,7 +1088,15 @@ impl Uygulama {
         })?;
         let kimlik = self.kasa.as_ref().map(|k| k.kimlik()).unwrap_or_default();
         let metin = Zeroizing::new(kurtarma_metni(anahtar, &kimlik));
-        let mut f = File::create(hedef)?;
+        let mut secenek = std::fs::OpenOptions::new();
+        secenek.write(true).create(true).truncate(true);
+        // Anahtar dosyasını yalnızca sahibi okuyabilsin (Windows'ta kullanıcı klasörünün izinleri geçerli).
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            secenek.mode(0o600);
+        }
+        let mut f = secenek.open(hedef)?;
         f.write_all(metin.as_bytes())?;
         f.sync_all()?;
         Ok(())
@@ -1106,6 +1117,7 @@ impl Uygulama {
             zaman: (self.ayarlar.saat)(),
             tur: tur.into(),
             ileti: ileti.into(),
+            sistem: sistem_adi().into(),
         });
         if self.gunluk.len() > GUNLUK_SINIRI {
             let fazla = self.gunluk.len() - GUNLUK_SINIRI;
@@ -1136,6 +1148,16 @@ impl Uygulama {
     fn json_oku<T: for<'de> Deserialize<'de>>(&self, yol: &str) -> Option<T> {
         let b = self.kasa.as_ref()?.oku(yol).ok()?;
         serde_json::from_slice(&b).ok()
+    }
+}
+
+/// Bu programın çalıştığı sistemin görünen adı.
+pub fn sistem_adi() -> &'static str {
+    match std::env::consts::OS {
+        "windows" => "Windows",
+        "linux" => "Linux",
+        "macos" => "macOS",
+        _ => "Diğer",
     }
 }
 

@@ -92,6 +92,12 @@ fn kur_ac_kilitle_ve_kurtarma_dosyasi() {
     let metin = std::fs::read_to_string(&dosya).unwrap();
     assert!(metin.contains(&s.kurtarma.join("-")));
     assert!(metin.contains("EMANET KURTARMA ANAHTARI"));
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let kip = std::fs::metadata(&dosya).unwrap().permissions().mode() & 0o777;
+        assert_eq!(kip, 0o600, "kurtarma dosyası yalnız sahibine açık olmalı");
+    }
     u.kurtarma_unut();
     assert_eq!(u.kurtarma_kaydet(&dosya).unwrap_err().kod, "gecersiz");
 

@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = ["crates/emanet-core", "crates/emanet-vault", "crates/emanet-platform", "crates/emanet-cli", "crates/emanet-uygulama"]
+exclude = ["masaustu/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
