@@ -175,13 +175,16 @@ Ayrıntılı tehdit modeli: [tasarım belgesi, bölüm 3](docs/TASARIM.md#3-tehd
 
 | Dosya | İçinde |
 |---|---|
-| `Emanet-…-windows-x86_64.zip` | `EmanetKasa.exe` (masaüstü), `emanet.exe` (komut satırı), `webview2\` (Microsoft WebView2, sabit sürüm) |
-| `Emanet-…-linux-x86_64.tar.gz` | `EmanetKasa.AppImage` (masaüstü), `emanet` (statik komut satırı) |
-| `Emanet-…-ikisi-birden.zip` | İkisi birlikte; aynı USB hem Windows'ta hem Linux'ta açılsın istiyorsan bunu indir |
+| `Emanet-…-birlesik.zip` | İki sistemin programları birlikte. Aynı USB hem Windows'ta hem Linux'ta açılsın istiyorsan bunu indir |
+| `Emanet-…-windows-x86_64.zip` | Yalnız Windows: `EmanetKasa.exe` (masaüstü), `emanet.exe` (komut satırı), `webview2\` (Microsoft WebView2, sabit sürüm) |
+| `Emanet-…-linux-x86_64.tar.gz` | Yalnız Linux: `EmanetKasa.AppImage` (masaüstü), `emanet` (statik komut satırı) |
 
-**İlk kurulum:** arşivi bilgisayarına aç, `EmanetKasa`'yı çalıştır ve "Yeni kasa kur" adımlarını izle. Emanet
-seçtiğin USB'ye kasayı ve programları kopyalar. Bundan sonra USB'yi hangi bilgisayara takarsan tak,
-`Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/EmanetKasa.AppImage` yeterli.
+**İlk kurulum:** arşivi bilgisayarına aç, `EmanetKasa`'yı çalıştır ve "Yeni kasa kur" adımlarını izle.
+Kurulum, pakette hangi sistemlerin programı varsa onları seçenek olarak gösterir: birleşik pakette "ikisi
+birden", "yalnız Windows" ya da "yalnız Linux" seçebilirsin; tek sistemlik pakette diğer sistem gri görünür.
+Emanet seçtiğin USB'ye kasayı ve programları kopyalar; her dosyayı paketteki `SHA256SUMS.txt` özetiyle ve
+USB'ye yazıldıktan sonra yeniden okuyarak denetler, tutmazsa kurulumu durdurur. Bundan sonra USB'yi hangi
+bilgisayara takarsan tak, `Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/EmanetKasa.AppImage` yeterli.
 
 - **Windows:** kurulum ve yönetici izni gerekmez. WebView2 paketin içinde geldiği için Windows paketi yaklaşık
   150 MB'tır; WebView2 klasörü yoksa program bilgisayarda kurulu WebView2'yi kullanır. İmzasız olduğundan ilk açılışta SmartScreen uyarı verebilir; "Ek bilgi → Yine de çalıştır".
@@ -337,10 +340,12 @@ USB/
    ├─ windows/
    │  ├─ EmanetKasa.exe          masaüstü uygulaması
    │  ├─ emanet.exe              komut satırı
-   │  └─ webview2/               Microsoft WebView2 (sabit sürüm, paketle gelir)
+   │  ├─ webview2/               Microsoft WebView2 (sabit sürüm, paketle gelir)
+   │  └─ SHA256SUMS.txt          programların özetleri (kurulumda doğrulanır)
    ├─ linux/
    │  ├─ EmanetKasa.AppImage     masaüstü uygulaması
-   │  └─ emanet                  komut satırı (musl ile statik derlenmiş)
+   │  ├─ emanet                  komut satırı (musl ile statik derlenmiş)
+   │  └─ SHA256SUMS.txt          programların özetleri
    └─ kasa/
       ├─ kasa.emanet             kasa başlığı (tuz, Argon2id ayarları, şifreli ana anahtar)
       ├─ kasa.emanet.yedek       başlığın yedeği

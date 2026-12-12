@@ -111,18 +111,20 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          path: depo
       - uses: actions/download-artifact@v4
         with:
           path: indirilen
-      - name: Arşivler
+      - name: Üç paket (birleşik, yalnız Windows, yalnız Linux)
         run: |
-          surum="${GITHUB_REF_NAME}"
-          mkdir -p Emanet && cp -r indirilen/emanet-linux Emanet/linux && cp -r indirilen/emanet-windows Emanet/windows
-          chmod +x Emanet/linux/*
-          tar -czf "Emanet-${surum}-linux-x86_64.tar.gz" Emanet/linux
-          zip -qr "Emanet-${surum}-windows-x86_64.zip" Emanet/windows
-          zip -qr "Emanet-${surum}-ikisi-birden.zip" Emanet
-          sha256sum Emanet-*.tar.gz Emanet-*.zip > SHA256SUMS.txt
+          mkdir -p cikti/Emanet
+          # Yüklenen yapıt paket/Emanet içeriğidir: emanet-linux/linux/..., emanet-windows/windows/...
+          cp -r indirilen/emanet-linux/linux cikti/Emanet/linux
+          cp -r indirilen/emanet-windows/windows cikti/Emanet/windows
+          bash depo/masaustu/arac/paketleri-hazirla.sh "$GITHUB_REF_NAME" cikti
+          mv cikti/yayin/* .
       - name: Taslak oluştur (yayımlanmaz)
         env:
           GH_TOKEN: ${{ github.token }}

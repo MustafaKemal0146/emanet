@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Linux paketini derler: statik komut satırı (emanet) + masaüstü uygulaması (EmanetKasa.AppImage).
-# Çıktı: cikti/Emanet/linux/ ve cikti/SHA256SUMS-linux.txt (depo kökünde).
+# Çıktı: cikti/Emanet/linux/ (içinde SHA256SUMS.txt), depo kökünde.
 #
 #   masaustu/arac/linux-paketle.sh              # bu bilgisayarda derler (deneme için)
 #   masaustu/arac/linux-paketle.sh --konteyner  # Ubuntu 22.04 içinde derler (sürüm için önerilen)
@@ -38,11 +38,12 @@ derle() {
   appimage="$(ls -t "$KOK"/masaustu/src-tauri/target/release/bundle/appimage/*.AppImage | head -n1)"
   cp "$appimage" "$hedef/EmanetKasa.AppImage"
   chmod +x "$hedef"/*
-  (cd "$CIKTI" && sha256sum Emanet/linux/* > SHA256SUMS-linux.txt)
+  # Kurulum USB'ye kopyalarken bu özetle karşılaştırır (yollar klasöre göreli).
+  (cd "$hedef" && sha256sum emanet EmanetKasa.AppImage > SHA256SUMS.txt)
   echo
   echo "Hazır:"
   ls -lh "$hedef"
-  cat "$CIKTI/SHA256SUMS-linux.txt"
+  cat "$hedef/SHA256SUMS.txt"
 }
 
 konteyner() {

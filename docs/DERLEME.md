@@ -8,9 +8,12 @@ için aşağıdaki adımlar yeterlidir.
 
 ```
 Emanet/
-├─ linux/    emanet (statik komut satırı)  +  EmanetKasa.AppImage
-└─ windows/  emanet.exe                    +  EmanetKasa.exe  (+ isteğe bağlı webview2/)
+├─ linux/    emanet (statik komut satırı)  +  EmanetKasa.AppImage           + SHA256SUMS.txt
+└─ windows/  emanet.exe                    +  EmanetKasa.exe  (+ webview2/) + SHA256SUMS.txt
 ```
+
+Her klasördeki `SHA256SUMS.txt`, o klasörün dosyalarının özetidir. Kurulum sihirbazı programları
+USB'ye kopyalarken bu özetle karşılaştırır; tutmazsa kurulum durur.
 
 ---
 
@@ -49,7 +52,7 @@ Betik sırasıyla şunları yapar:
 1. Statik komut satırı: `cargo build --release --locked --target x86_64-unknown-linux-musl -p emanet-cli`
 2. Masaüstü: `cd masaustu && npm ci && NO_STRIP=true npx tauri build --bundles appimage`
 3. İkisini `cikti/Emanet/linux/` altına `emanet` ve `EmanetKasa.AppImage` adıyla koyar,
-   `cikti/SHA256SUMS-linux.txt` yazar.
+   aynı klasöre `SHA256SUMS.txt` yazar.
 
 İlk derleme indirmeler yüzünden 10–20 dakika sürebilir.
 
@@ -152,7 +155,7 @@ Betik sırasıyla şunları yapar:
 2. Arayüz: `cd masaustu; npm ci; npm run build`
 3. Masaüstü: `cd src-tauri; cargo build --release --locked --features tauri/custom-protocol`
    (`tauri build --no-bundle` de aynısını yapar; Windows'ta o yoldan bağlayıcı hatası alındığı için doğrudan cargo kullanılıyor)
-4. İkisini `cikti\Emanet\windows\` altına koyar, `cikti\SHA256SUMS-windows.txt` yazar.
+4. İkisini `cikti\Emanet\windows\` altına koyar, aynı klasöre `SHA256SUMS.txt` yazar (webview2 dahil).
 
 `-ExecutionPolicy Bypass` yalnızca bu komut için geçerlidir, sistem ayarını değiştirmez.
 
@@ -208,13 +211,44 @@ powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1 -WebV
 
 ## Sürüm yayımlama
 
-Derlenen dosyalar GitHub Releases'a **ön sürüm** olarak, `demo` dalından konur.
+Yayında üç paket olur:
+
+| Arşiv | İçinde |
+|---|---|
+| `Emanet-<sürüm>-birlesik.zip` | `Emanet/linux/` + `Emanet/windows/` |
+| `Emanet-<sürüm>-windows-x86_64.zip` | yalnız `Emanet/windows/` |
+| `Emanet-<sürüm>-linux-x86_64.tar.gz` | yalnız `Emanet/linux/` |
+| `SHA256SUMS.txt` | üç arşivin özeti |
+
+Kurulum sihirbazı paketin içinde hangi klasör varsa o sistemi seçenek olarak gösterir; tek sistemlik
+pakette diğer sistem gri görünür ve "birleşik paketi indir" der.
+
+### Üç paketi üretmek
+
+Birleşik paket iki klasörün aynı yerde olmasını ister. Windows'ta üretilen `cikti\Emanet\windows`
+klasörünü (USB ya da başka bir yolla) Arch'taki depoda `cikti/Emanet/windows` olarak koyun; Linux
+klasörü zaten `cikti/Emanet/linux` altında. Sonra Arch'ta:
+
+```bash
+cd ~/emanet
+bash masaustu/arac/paketleri-hazirla.sh v0.1.0-demo.1
+```
+
+Betik önce her klasörü kendi `SHA256SUMS.txt` dosyasıyla doğrular (kopyalarken bozulduysa durur), sonra
+`cikti/yayin/` altına üç arşivi ve `SHA256SUMS.txt`'yi yazar. Yalnız bir klasör varsa yalnız onun paketi çıkar.
+Actions'taki taslak sürüm de aynı betiği kullanır.
+
+### Yayımlamak
+
+Paketler GitHub Releases'a **ön sürüm** olarak, `demo` dalından konur.
 Yayımlama yalnızca proje sahibinin onayıyla yapılır:
 
 ```bash
+cd cikti/yayin
 gh release create v0.1.0-demo.1 --target demo --prerelease \
   --title "Emanet 0.1.0 (demo)" --notes "Deneme sürümü." \
-  emanet-linux-x86_64.tar.gz emanet-windows-x86_64.zip SHA256SUMS.txt
+  Emanet-v0.1.0-demo.1-birlesik.zip Emanet-v0.1.0-demo.1-windows-x86_64.zip \
+  Emanet-v0.1.0-demo.1-linux-x86_64.tar.gz SHA256SUMS.txt
 ```
 
 Tam sürüm `main` dalına birleştirildikten sonra `v0.1.0` etiketiyle çıkar.

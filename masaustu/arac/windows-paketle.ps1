@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Windows paketini derler: emanet.exe (komut satırı) + EmanetKasa.exe (masaüstü uygulaması).
-# Çıktı: cikti\Emanet\windows\ ve cikti\SHA256SUMS-windows.txt (depo kökünde).
+# Çıktı: cikti\Emanet\windows\ (içinde SHA256SUMS.txt), depo kökünde.
 #
 #   powershell -ExecutionPolicy Bypass -File masaustu\arac\windows-paketle.ps1
 #
@@ -84,17 +84,22 @@ try {
         Write-Host "Not: webview2 klasörü eklenmedi; uygulama Windows'ta kurulu WebView2'yi kullanacak."
     }
 
-    $satirlar = @(Get-ChildItem $Hedef -File | ForEach-Object {
+    # Kurulum USB'ye kopyalarken bu özetle karşılaştırır. Yollar klasöre göreli ve "/" ile
+    # (webview2 alt klasörü dahil); satır sonu LF, BOM yok: Linux'taki sha256sum -c de okur.
+    $ozetDosyasi = Join-Path $Hedef "SHA256SUMS.txt"
+    $kok = (Resolve-Path $Hedef).Path.TrimEnd('\') + '\'
+    $satirlar = @(Get-ChildItem $Hedef -File -Recurse | Where-Object { $_.Name -ne "SHA256SUMS.txt" } | Sort-Object FullName | ForEach-Object {
         $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower()
-        "$h  Emanet/windows/$($_.Name)"
+        $goreli = $_.FullName.Substring($kok.Length).Replace('\', '/')
+        "$h  $goreli"
     })
-    $ozetDosyasi = Join-Path $Cikti "SHA256SUMS-windows.txt"
-    [System.IO.File]::WriteAllLines($ozetDosyasi, [string[]]$satirlar)
+    [System.IO.File]::WriteAllText($ozetDosyasi, (($satirlar -join "`n") + "`n"), (New-Object System.Text.UTF8Encoding $false))
 
     Write-Host ""
     Write-Host "Hazır: $Hedef" -ForegroundColor Green
     Get-ChildItem $Hedef | Format-Table Name, @{ Name = "MB"; Expression = { [math]::Round($_.Length / 1MB, 1) } } -AutoSize
-    Get-Content $ozetDosyasi
+    Get-Content $ozetDosyasi | Select-Object -First 4
+    if ($satirlar.Count -gt 4) { Write-Host "... (toplam $($satirlar.Count) dosya)" }
 }
 finally {
     Pop-Location
