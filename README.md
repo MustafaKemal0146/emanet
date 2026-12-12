@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <img alt="Durum: geliştirme sürümü" src="https://img.shields.io/badge/durum-geli%C5%9Ftirme%20s%C3%BCr%C3%BCm%C3%BC-e5a23a">
+  <a href="https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0"><img alt="Sürüm: v0.1.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.0-e5a23a"></a>
   <img alt="Windows 10/11 ve Linux" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux-20c497">
   <img alt="Rust ve Tauri" src="https://img.shields.io/badge/Rust%20%2B%20Tauri-masa%C3%BCst%C3%BC-orange">
   <img alt="İnternet gerekmez" src="https://img.shields.io/badge/internet-gerekmez-2ea44f">
@@ -26,10 +26,10 @@
   <a href="#geliştiriciler-için">Geliştiriciler</a>
 </p>
 
-> 🚧 **Emanet geliştirme aşamasında.** Şifreleme çekirdeği, komut satırı ve masaüstü uygulaması yazıldı ve
-> Linux'ta gerçek bir kasayla denendi; Windows denemeleri sürüyor. Henüz indirilebilir bir sürüm yok, ilk sürüm
-> [Releases](https://github.com/MustafaKemal0146/emanet/releases) sayfasına gelecek. Bütün kararlar ve
-> gerekçeleri [tasarım belgesinde](docs/TASARIM.md).
+> 📦 **İlk sürüm yayında: [Emanet v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)**
+> (Windows ve Linux). Bu bir ilk sürüm: şifreleme henüz bağımsız bir denetimden geçmedi, gerçek verilerini
+> koymadan önce yedek al. Ayrıntılar [indirme bölümünde](#nasıl-indirilir), bütün kararlar ve gerekçeleri
+> [tasarım belgesinde](docs/TASARIM.md).
 
 ---
 
@@ -74,7 +74,7 @@ görünen şifreli dosyalar kalır.
   </tr>
 </table>
 
-<sub>Linux'ta deneme kasasıyla alınmıştır; geliştirme sürümüdür, son hâli değişebilir.</sub>
+<sub>Linux'ta deneme kasasıyla, ilk sürümden önce alınmıştır; görünüm sürümdekinden biraz farklı olabilir.</sub>
 
 ---
 
@@ -170,26 +170,42 @@ Ayrıntılı tehdit modeli: [tasarım belgesi, bölüm 3](docs/TASARIM.md#3-tehd
 
 ## Nasıl indirilir?
 
-> İlk sürüm henüz yayımlanmadı. Yayımlandığında [Releases](https://github.com/MustafaKemal0146/emanet/releases)
-> sayfasında şu dosyalar olacak; her birinin SHA-256 özeti `SHA256SUMS.txt` içinde verilecek.
+Son sürüm: **[Emanet v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)**. Sürüm
+sayfasında şu dosyalar var; her birinin SHA-256 özeti `SHA256SUMS.txt` içinde:
 
 | Dosya | İçinde |
 |---|---|
-| `Emanet-…-birlesik.zip` | İki sistemin programları birlikte. Aynı USB hem Windows'ta hem Linux'ta açılsın istiyorsan bunu indir |
-| `Emanet-…-windows-x86_64.zip` | Yalnız Windows: `EmanetKasa.exe` (masaüstü), `emanet.exe` (komut satırı), `webview2\` (Microsoft WebView2, sabit sürüm) |
-| `Emanet-…-linux-x86_64.tar.gz` | Yalnız Linux: `EmanetKasa.AppImage` (masaüstü), `emanet` (statik komut satırı) |
+| `Emanet-v0.1.0-linux-x86_64.tar.gz` | Linux: `Emanet/linux/EmanetKasa.AppImage` (masaüstü), `Emanet/linux/emanet` (statik komut satırı) |
+| `EmanetKasa.exe` | Windows 10/11: masaüstü uygulaması |
+| `emanet.exe` | Windows 10/11: komut satırı |
+| `SHA256SUMS.txt` | Üç dosyanın SHA-256 özetleri |
 
-**İlk kurulum:** arşivi bilgisayarına aç, `EmanetKasa`'yı çalıştır ve "Yeni kasa kur" adımlarını izle.
-Kurulum, pakette hangi sistemlerin programı varsa onları seçenek olarak gösterir: birleşik pakette "ikisi
-birden", "yalnız Windows" ya da "yalnız Linux" seçebilirsin; tek sistemlik pakette diğer sistem gri görünür.
-Emanet seçtiğin USB'ye kasayı ve programları kopyalar; her dosyayı paketteki `SHA256SUMS.txt` özetiyle ve
-USB'ye yazıldıktan sonra yeniden okuyarak denetler, tutmazsa kurulumu durdurur. Bundan sonra USB'yi hangi
-bilgisayara takarsan tak, `Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/EmanetKasa.AppImage` yeterli.
+İki sistemin programlarını tek arşivde toplayan birleşik paket ve WebView2'yi içeren Windows zip'i sonraki
+sürümlerde gelecek.
 
-- **Windows:** kurulum ve yönetici izni gerekmez. WebView2 paketin içinde geldiği için Windows paketi yaklaşık
-  150 MB'tır; WebView2 klasörü yoksa program bilgisayarda kurulu WebView2'yi kullanır. İmzasız olduğundan ilk açılışta SmartScreen uyarı verebilir; "Ek bilgi → Yine de çalıştır".
-- **Linux:** AppImage'a çalıştırma izni ver (`chmod +x EmanetKasa.AppImage`). FUSE yoksa
-  `./EmanetKasa.AppImage --appimage-extract-and-run` ile de açılır.
+**Doğrulama:** dosyaları ve `SHA256SUMS.txt`'yi aynı klasöre indir. Linux'ta `sha256sum -c SHA256SUMS.txt`
+her satırda `OK` demeli. Windows'ta PowerShell'de `Get-FileHash .\EmanetKasa.exe -Algorithm SHA256`
+çıktısını dosyadaki değerle karşılaştır. Tutmayan dosyayı çalıştırma.
+
+**İlk kurulum:** programı çalıştır ve "Yeni kasa kur" adımlarını izle. Kurulum, hangi sistemlerin programı
+elindeyse onları seçenek olarak gösterir; olmayan sistem gri görünür. Emanet seçtiğin USB'ye kasayı ve
+programları kopyalar; her dosyayı `SHA256SUMS.txt` özetiyle ve USB'ye yazıldıktan sonra yeniden okuyarak
+denetler, tutmazsa kurulumu durdurur. Bundan sonra USB'yi hangi bilgisayara takarsan tak,
+`Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/EmanetKasa.AppImage` yeterli.
+
+- **Windows:** kurulum ve yönetici izni gerekmez. Program bilgisayarda kurulu WebView2'yi kullanır (Windows
+  11'de hazır gelir, güncel Windows 10'da da çoğunlukla kuruludur).
+- **Linux:** arşivi aç (`tar -xzf Emanet-v0.1.0-linux-x86_64.tar.gz`), sonra `Emanet/linux/EmanetKasa.AppImage`'ı
+  çalıştır. FUSE yoksa `./EmanetKasa.AppImage --appimage-extract-and-run` ile de açılır.
+
+> ⚠️ **v0.1.0'ın bilinen sınırları**
+> - Şifreleme bağımsız bir güvenlik denetiminden **geçmedi**. Gerçek verilerini koymadan önce **yedek al**.
+> - `.exe` dosyaları **imzasız**; ilk açılışta SmartScreen uyarı verebilir ("Ek bilgi → Yine de çalıştır").
+>   Önce özetini doğrula.
+> - Windows dosyaları, kurulumdaki sistem seçimi ekranı eklenmeden önceki bir commit'ten derlendi; Windows'taki
+>   kurulum akışı biraz farklı görünebilir. Kasa biçimi aynıdır.
+> - AppImage Arch Linux'ta derlendi; eski glibc'li dağıtımlarda (Ubuntu 22.04, Debian 12) açılmayabilir.
+>   Oralarda statik `emanet` komut satırı programı çalışır.
 
 ---
 
@@ -198,7 +214,7 @@ bilgisayara takarsan tak, `Emanet/windows/EmanetKasa.exe` ya da `Emanet/linux/Em
 Taşınabilir şifreleme için iyi araçlar zaten var. Emanet'in hedefi şu dördünü **aynı anda** sunmak:
 kurulumsuz ve yönetici izni istemeden USB'den çalışma, Linux desteği, açık kaynak, abonelik ve bulut olmaması.
 
-| | Emanet (hedef) | VeraCrypt | Cryptomator | OneSpace |
+| | Emanet | VeraCrypt | Cryptomator | OneSpace |
 |---|---|---|---|---|
 | Açık kaynak | ✅ | ✅ | ✅ | ❌ |
 | Linux | ✅ | ✅ | ✅ | ❌ |
@@ -224,8 +240,9 @@ hatanın tersidir: çözülmüş veri diske yazılmaz, şifreden anahtar güncel
 | 1 | Tasarım belgesi: tehdit modeli, dosya biçimi, kriptografi, USB düzeni | ✅ |
 | 2 | Kasa çekirdeği + komut satırı + testler (test vektörleri, kurcalama, bulanıklaştırma, USB çekme) | ✅ Testler yeşil; gerçek USB çekme denemesi bekliyor |
 | 3 | Arayüz tasarım sistemi ve tıklanabilir maket | ✅ Onaylandı |
-| 4 | Tauri masaüstü uygulaması (Linux + Windows) | 🟡 Linux'ta denendi, Windows denemesi sürüyor |
-| 5 | İlk sürüm paketleri (Windows zip + WebView2, Linux AppImage + statik komut satırı) | 🟡 Derleme akışı hazır, yayımlanmadı |
+| 4 | Tauri masaüstü uygulaması (Linux + Windows) | ✅ v0.1.0'da yayında; Linux'ta gerçek kasayla denendi, Windows denemeleri sürüyor |
+| 5 | İlk sürüm: Linux AppImage + statik komut satırı, Windows `EmanetKasa.exe` + `emanet.exe` | ✅ [v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0) yayımlandı |
+| 5.1 | Sonraki sürüm paketleri: birleşik paket, WebView2'li Windows zip'i, eski dağıtımlarda da açılan AppImage, imzalı `.exe` | ⏳ Sıradaki |
 | 6 | Sanal sürücü (isteğe bağlı, v2) | ⏳ |
 | — | macOS | ⏳ Sonraki etap |
 
@@ -376,7 +393,7 @@ işletim sisteminde de sorun çıkarmaz.
 <details>
 <summary><b>Katkı</b></summary>
 
-Proje geliştirme aşamasında. Tasarım belgesine ve koda yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
+Proje erken aşamada (v0.1.0). Tasarım belgesine ve koda yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
 olarak açılabilir. Kod katkısı kabul edilmeye başladığında katkıcılardan bir **katkı sözleşmesi (CLA)**
 imzalamaları istenecek; metni o zaman eklenecek.
 

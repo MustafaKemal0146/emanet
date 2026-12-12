@@ -33,11 +33,8 @@ rustup target add x86_64-unknown-linux-musl
 
 ### 2. Kaynağı indir
 
-Depo özel olduğu için önce GitHub'a giriş gerekir:
-
 ```bash
-gh auth login            # GitHub.com → HTTPS → tarayıcıyla giriş
-gh repo clone MustafaKemal0146/emanet -- -b demo
+git clone https://github.com/MustafaKemal0146/emanet.git
 cd emanet
 ```
 
@@ -137,9 +134,8 @@ Uygulama açılmazsa: `winget install --id Microsoft.EdgeWebView2Runtime -e`
 ### 2. Kaynağı indir
 
 ```powershell
-gh auth status          # giriş yoksa: gh auth login
 cd $HOME
-gh repo clone MustafaKemal0146/emanet -- -b demo
+git clone https://github.com/MustafaKemal0146/emanet.git
 cd emanet
 ```
 
@@ -231,7 +227,7 @@ klasörü zaten `cikti/Emanet/linux` altında. Sonra Arch'ta:
 
 ```bash
 cd ~/emanet
-bash masaustu/arac/paketleri-hazirla.sh v0.1.0-demo.1
+bash masaustu/arac/paketleri-hazirla.sh v0.1.1
 ```
 
 Betik önce her klasörü kendi `SHA256SUMS.txt` dosyasıyla doğrular (kopyalarken bozulduysa durur), sonra
@@ -240,15 +236,15 @@ Actions'taki taslak sürüm de aynı betiği kullanır.
 
 ### Yayımlamak
 
-Paketler GitHub Releases'a **ön sürüm** olarak, `demo` dalından konur.
+Sürümler `main` dalından, `vX.Y.Z` etiketiyle GitHub Releases'a konur (ilk sürüm:
+[v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)).
 Yayımlama yalnızca proje sahibinin onayıyla yapılır:
 
 ```bash
 cd cikti/yayin
-gh release create v0.1.0-demo.1 --target demo --prerelease \
-  --title "Emanet 0.1.0 (demo)" --notes "Deneme sürümü." \
-  Emanet-v0.1.0-demo.1-birlesik.zip Emanet-v0.1.0-demo.1-windows-x86_64.zip \
-  Emanet-v0.1.0-demo.1-linux-x86_64.tar.gz SHA256SUMS.txt
+gh release create v0.1.1 --target main --title "Emanet v0.1.1" --notes-file surum-notu.md \
+  Emanet-v0.1.1-birlesik.zip Emanet-v0.1.1-windows-x86_64.zip \
+  Emanet-v0.1.1-linux-x86_64.tar.gz SHA256SUMS.txt
 ```
 
-Tam sürüm `main` dalına birleştirildikten sonra `v0.1.0` etiketiyle çıkar.
+Sürüm notunda dosyaların SHA-256 özetleri ve bilinen sınırlar yer alır.
