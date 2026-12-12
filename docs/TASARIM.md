@@ -666,7 +666,7 @@ emanet-gui (Tauri)      emanet-cli
 | `emanet-core` | Kripto, anahtar hiyerarşisi, ikili biçimler (başlık, nesne, dizin), STREAM okuma/yazma | Dosya sistemi, USB, arayüz. Bayt dizileri ve okuyucu/yazıcı arayüzleriyle çalışır |
 | `emanet-vault` | Kasa işlemleri: kur, aç, ekle, sil, taşı, şifre değiştir, anahtar yenile, onarım taraması, kilit sayacı, atomik yazma | Arayüz. Platforma özgü kısımlar (fsync, mlock) küçük bir katmanda |
 | `emanet-platform` | İşletim sistemine özgü süreç sertleştirme (çekirdek dökümü, `ptrace`). Çalışma alanında `unsafe` yalnızca burada, gerekçesiyle | Kasa, kripto |
-| `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar` (ayrıntı: `emanet --yardim`) | |
+| `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `koruma-artir`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar` (ayrıntı: `emanet --yardim`) | |
 | `emanet-gui` | Tauri arayüzü; tasarım sistemi ve maket onayından sonra | Kripto ayrıntısı |
 | `emanet-drive` | Sanal sürücü: Linux FUSE, Windows WinFsp | Karar verilirse, en son |
 

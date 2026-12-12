@@ -121,6 +121,26 @@ fn temel_akis() {
 
     let bilgi = basarili(&kasa, &p, &["bilgi"]);
     assert!(bilgi.contains("128 MiB"), "{bilgi}");
+    // Korumayı artır: yalnızca güçlendirir, şifre aynı kalır.
+    basarili(
+        &kasa,
+        &format!("{SIFRE}\n{SIFRE}\n"),
+        &["koruma-artir", "--kdf-bellek", "160", "--kdf-tekrar", "3"],
+    );
+    assert!(basarili(&kasa, &p, &["bilgi"]).contains("160 MiB"));
+    basarili(&kasa, &p, &["koruma-artir", "--kdf-bellek", "128"]);
+    assert!(basarili(&kasa, &p, &["bilgi"]).contains("160 MiB"));
+    // Alt sınırın altı reddedilir.
+    assert_eq!(
+        calistir(
+            &kasa,
+            &format!("{SIFRE}\n{SIFRE}\n"),
+            &["koruma-artir", "--kdf-bellek", "200", "--kdf-tekrar", "1"]
+        )
+        .status
+        .code(),
+        Some(1)
+    );
     assert!(basarili(&kasa, &p, &["onar", "--tam"]).contains("Sorun bulunmadı"));
 
     // Kasa klasöründe şifresiz içerik ya da dosya adı yoktur.

@@ -44,6 +44,8 @@ Komutlar:
   tasi KAYNAK HEDEF         Taşır ya da yeniden adlandırır.
   sil YOL [-r] [-y]         Siler (onay sorar; -y sormaz).
   sifre                     Şifreyi değiştirir.
+  koruma-artir [--kdf-bellek MiB --kdf-tekrar N]
+                            Bu bilgisayarda yeniden ölçüp şifre korumasını güçlendirir.
   kurtar                    Kurtarma anahtarıyla açar ve yeni şifre belirler.
   kurtarma olustur|kaldir   Kurtarma anahtarı üretir ya da kaldırır.
   anahtar-yenile            Yeni ana anahtar üretir, bütün dosyaları yeniden şifreler.
@@ -365,6 +367,38 @@ fn calistir(argumanlar: impl IntoIterator<Item = String>) -> Result<(), Hata> {
             );
             Ok(())
         }
+        "koruma-artir" => {
+            let kdf = kdf_secenekleri(&mut a)?;
+            a.bitir().map_err(Hata::Kullanim)?;
+            let mut k = b.ac()?;
+            let eski = k.kdf();
+            let yeni = match kdf {
+                Some(p) => p,
+                None => {
+                    eprintln!("Bu bilgisayarda şifre koruması ölçülüyor...");
+                    olcum::olc(olcum::HEDEF)?
+                }
+            };
+            if yeni.bellek_kib <= eski.bellek_kib && yeni.tekrar <= eski.tekrar {
+                eprintln!(
+                    "Koruma zaten bu düzeyde ya da daha güçlü ({} MiB, {} tekrar); değişiklik yapılmadı.",
+                    eski.bellek_kib / 1024,
+                    eski.tekrar
+                );
+                return Ok(());
+            }
+            let s = b.sifre_al("Onay için şifre: ")?;
+            k.sifre_degistir(&s, Some(yeni))?;
+            eprintln!(
+                "Koruma güçlendirildi: {} MiB, {} tekrar (önceki: {} MiB, {} tekrar).",
+                yeni.bellek_kib / 1024,
+                yeni.tekrar,
+                eski.bellek_kib / 1024,
+                eski.tekrar
+            );
+            eprintln!("Not: eski bilgisayarlarda kasanın açılması artık daha uzun sürebilir.");
+            Ok(())
+        }
         "kurtar" => {
             a.bitir().map_err(Hata::Kullanim)?;
             let metin = b.satir_al("Kurtarma anahtarı: ")?;
@@ -453,8 +487,7 @@ fn kur(b: &mut Baglam, a: &mut Argumanlar) -> Result<(), Hata> {
     let usb_koku = a.secenek("--usb").map(PathBuf::from);
     let windows = a.secenek("--windows-programi").map(PathBuf::from);
     let linux = a.secenek("--linux-programi").map(PathBuf::from);
-    let bellek = a.secenek("--kdf-bellek");
-    let tekrar = a.secenek("--kdf-tekrar");
+    let kdf = kdf_secenekleri(a)?;
     a.bitir().map_err(Hata::Kullanim)?;
     if let Some(usb) = &usb_koku {
         b.kasa = usb::hazirla(usb, windows.as_deref(), linux.as_deref())?;
@@ -462,24 +495,12 @@ fn kur(b: &mut Baglam, a: &mut Argumanlar) -> Result<(), Hata> {
     if kasa_var_mi(&b.kasa) {
         return Err(Hata::Kasa(KasaHatasi::KasaZatenVar));
     }
-    let kdf = match (bellek, tekrar) {
-        (None, None) => {
+    let kdf = match kdf {
+        Some(p) => p,
+        None => {
             eprintln!("Bu bilgisayarda şifre koruması ölçülüyor...");
             olcum::olc(olcum::HEDEF)?
         }
-        (m, t) => KdfParametreleri {
-            bellek_kib: m
-                .map(|m| m.parse::<u32>().map(|m| m * 1024))
-                .transpose()
-                .map_err(|_| Hata::Kullanim("--kdf-bellek MiB cinsinden sayı olmalı".into()))?
-                .unwrap_or(KdfParametreleri::EN_AZ.bellek_kib),
-            tekrar: t
-                .map(|t| t.parse::<u32>())
-                .transpose()
-                .map_err(|_| Hata::Kullanim("--kdf-tekrar sayı olmalı".into()))?
-                .unwrap_or(KdfParametreleri::EN_AZ.tekrar),
-            paralellik: 1,
-        },
     };
     let s = b.yeni_sifre_al()?;
     let (k, ka) = Kasa::kur(
@@ -502,6 +523,34 @@ fn kur(b: &mut Baglam, a: &mut Argumanlar) -> Result<(), Hata> {
         kurtarma_goster(&ka);
     }
     Ok(())
+}
+
+/// `--kdf-bellek` / `--kdf-tekrar` verilmişse parametreleri döndürür (verilmeyen alt sınırdan).
+fn kdf_secenekleri(a: &mut Argumanlar) -> Result<Option<KdfParametreleri>, Hata> {
+    let bellek = a.secenek("--kdf-bellek");
+    let tekrar = a.secenek("--kdf-tekrar");
+    if bellek.is_none() && tekrar.is_none() {
+        return Ok(None);
+    }
+    let bellek_kib = match bellek {
+        None => KdfParametreleri::EN_AZ.bellek_kib,
+        Some(m) => m
+            .parse::<u32>()
+            .ok()
+            .and_then(|m| m.checked_mul(1024))
+            .ok_or_else(|| Hata::Kullanim("--kdf-bellek MiB cinsinden sayı olmalı".into()))?,
+    };
+    let tekrar = match tekrar {
+        None => KdfParametreleri::EN_AZ.tekrar,
+        Some(t) => t
+            .parse::<u32>()
+            .map_err(|_| Hata::Kullanim("--kdf-tekrar sayı olmalı".into()))?,
+    };
+    Ok(Some(KdfParametreleri {
+        bellek_kib,
+        tekrar,
+        paralellik: 1,
+    }))
 }
 
 fn ekle(b: &mut Baglam, a: &mut Argumanlar) -> Result<(), Hata> {

@@ -102,6 +102,8 @@ arada çekilebilir. Tasarım:
 - `kur --usb USB_KÖKÜ` USB düzenini (§6) kurar: programın kendisini `Emanet/<sistem>/`'e kopyalar,
   `--windows-programi` / `--linux-programi` verilirse diğerini de koyar, `BENİOKU.txt` yazar.
 - Zayıf şifre reddedilmez, yalnızca tahmini kırılma süresiyle uyarılır.
+- `koruma-artir` (§4.3 "korumayı artır") o bilgisayarda yeniden ölçer ve yalnızca güçlendirir; yalnızca
+  şifre yuvası yeniden yazılır, şifre aynı kalır.
 
 ## 7. Süreç sertleştirme ve bellek
 
