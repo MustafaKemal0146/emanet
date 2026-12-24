@@ -806,7 +806,7 @@ checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
 name = "emanet-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "argon2",
  "chacha20poly1305",
@@ -821,7 +821,7 @@ dependencies = [
 
 [[package]]
 name = "emanet-masaustu"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "emanet-platform",
  "emanet-uygulama",
@@ -833,7 +833,7 @@ dependencies = [
 
 [[package]]
 name = "emanet-platform"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "emanet-core",
  "libc",
@@ -843,7 +843,7 @@ dependencies = [
 
 [[package]]
 name = "emanet-uygulama"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "emanet-core",
  "emanet-vault",
@@ -858,7 +858,7 @@ dependencies = [
 
 [[package]]
 name = "emanet-vault"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "emanet-core",
  "thiserror 2.0.21",

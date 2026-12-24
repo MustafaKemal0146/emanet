@@ -119,7 +119,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: indirilen
-      - name: Üç paket (birleşik, yalnız Windows, yalnız Linux)
+      - name: Paketler (birleşik, yalnız Windows, yalnız Linux, tek dosyalar)
         run: |
           mkdir -p cikti/Emanet
           # Yüklenen yapıt paket/Emanet içeriğidir: emanet-linux/linux/..., emanet-windows/windows/...
@@ -127,10 +127,14 @@ jobs:
           cp -r indirilen/emanet-windows/windows cikti/Emanet/windows
           bash depo/masaustu/arac/paketleri-hazirla.sh "$GITHUB_REF_NAME" cikti
           mv cikti/yayin/* .
+          # Arşiv açmak istemeyenler için masaüstü uygulamaları tek dosya olarak
+          cp cikti/Emanet/linux/EmanetKasa.AppImage "Emanet-$GITHUB_REF_NAME-x86_64.AppImage"
+          cp cikti/Emanet/windows/EmanetKasa.exe "Emanet-$GITHUB_REF_NAME-windows-x86_64.exe"
+          sha256sum Emanet-* > SHA256SUMS.txt
       - name: Taslak oluştur (yayımlanmaz)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft \
             --title "Emanet $GITHUB_REF_NAME" --notes "Taslak. Yayımlamadan önce elle kontrol edin." \
-            Emanet-*.tar.gz Emanet-*.zip SHA256SUMS.txt
+            Emanet-*.tar.gz Emanet-*.zip Emanet-*.AppImage Emanet-*.exe SHA256SUMS.txt

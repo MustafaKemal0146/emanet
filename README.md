@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0"><img alt="Sürüm: v0.1.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v0.1.0-e5a23a"></a>
+  <a href="https://github.com/MustafaKemal0146/emanet/releases/tag/v1.0.0"><img alt="Sürüm: v1.0.0" src="https://img.shields.io/badge/s%C3%BCr%C3%BCm-v1.0.0-e5a23a"></a>
   <img alt="Windows 10/11 ve Linux" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Linux-20c497">
   <img alt="Rust ve Tauri" src="https://img.shields.io/badge/Rust%20%2B%20Tauri-masa%C3%BCst%C3%BC-orange">
   <img alt="İnternet gerekmez" src="https://img.shields.io/badge/internet-gerekmez-2ea44f">
@@ -26,10 +26,11 @@
   <a href="#geliştiriciler-için">Geliştiriciler</a>
 </p>
 
-> 📦 **İlk sürüm yayında: [Emanet v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)**
-> (Windows ve Linux). Bu bir ilk sürüm: şifreleme henüz bağımsız bir denetimden geçmedi, gerçek verilerini
-> koymadan önce yedek al. Ayrıntılar [indirme bölümünde](#nasıl-indirilir), bütün kararlar ve gerekçeleri
-> [tasarım belgesinde](docs/TASARIM.md).
+> 📦 **İlk kararlı sürüm yayında: [Emanet v1.0.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v1.0.0)**
+> (Windows ve Linux). Genel kontroller yapıldı ve ilk sürüme çıkıldı. Yenilikler: dosya yöneticisi gibi çalışan
+> dosya ekranı, resim ve video küçük resimleri, uygulama içinde video ve ses oynatma, şifreli çöp kutusu.
+> Şifreleme henüz bağımsız bir denetimden geçmedi; gerçek verilerini koymadan önce yedek al. Ayrıntılar
+> [indirme bölümünde](#nasıl-indirilir), bütün kararlar ve gerekçeleri [tasarım belgesinde](docs/TASARIM.md).
 
 ---
 
@@ -176,22 +177,23 @@ Ayrıntılı tehdit modeli: [tasarım belgesi, bölüm 3](docs/TASARIM.md#3-tehd
 
 ## Nasıl indirilir?
 
-Son sürüm: **[Emanet v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)**. Sürüm
+Son sürüm: **[Emanet v1.0.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v1.0.0)**. Sürüm
 sayfasında şu dosyalar var; her birinin SHA-256 özeti `SHA256SUMS.txt` içinde:
 
 | Dosya | İçinde |
 |---|---|
-| `Emanet-v0.1.0-linux-x86_64.tar.gz` | Linux: `Emanet/linux/EmanetKasa.AppImage` (masaüstü), `Emanet/linux/emanet` (statik komut satırı) |
-| `EmanetKasa.exe` | Windows 10/11: masaüstü uygulaması |
-| `emanet.exe` | Windows 10/11: komut satırı |
-| `SHA256SUMS.txt` | Üç dosyanın SHA-256 özetleri |
+| `Emanet-v1.0.0-x86_64.AppImage` | Linux: masaüstü uygulaması, tek dosya |
+| `Emanet-v1.0.0-windows-x86_64.exe` | Windows 10/11: masaüstü uygulaması, tek dosya |
+| `Emanet-v1.0.0-birlesik.zip` | İki sistem birden: masaüstü ve komut satırı programları. USB'yi iki sistemde de kullanacaksan bunu indir |
+| `Emanet-v1.0.0-linux-x86_64.tar.gz` | Yalnız Linux: `EmanetKasa.AppImage` ve statik `emanet` komut satırı |
+| `Emanet-v1.0.0-windows-x86_64.zip` | Yalnız Windows: `EmanetKasa.exe` ve `emanet.exe` komut satırı |
+| `SHA256SUMS.txt` | Yukarıdaki dosyaların SHA-256 özetleri |
 
-İki sistemin programlarını tek arşivde toplayan birleşik paket ve WebView2'yi içeren Windows zip'i sonraki
-sürümlerde gelecek.
+Programı USB'ye kuracaksan arşivlerden birini indir: kurulum, programları arşivdeki klasörlerden kopyalar.
 
-**Doğrulama:** dosyaları ve `SHA256SUMS.txt`'yi aynı klasöre indir. Linux'ta `sha256sum -c SHA256SUMS.txt`
-her satırda `OK` demeli. Windows'ta PowerShell'de `Get-FileHash .\EmanetKasa.exe -Algorithm SHA256`
-çıktısını dosyadaki değerle karşılaştır. Tutmayan dosyayı çalıştırma.
+**Doğrulama:** indirdiğin dosyayı ve `SHA256SUMS.txt`'yi aynı klasöre koy. Linux'ta
+`sha256sum -c --ignore-missing SHA256SUMS.txt` indirdiğin dosya için `OK` demeli. Windows'ta PowerShell'de
+`Get-FileHash .\Emanet-v1.0.0-birlesik.zip -Algorithm SHA256` çıktısını dosyadaki değerle karşılaştır. Tutmayan dosyayı çalıştırma.
 
 **İlk kurulum:** programı çalıştır ve "Yeni kasa kur" adımlarını izle. Kurulum, hangi sistemlerin programı
 elindeyse onları seçenek olarak gösterir; olmayan sistem gri görünür. Emanet seçtiğin USB'ye kasayı ve
@@ -201,17 +203,15 @@ denetler, tutmazsa kurulumu durdurur. Bundan sonra USB'yi hangi bilgisayara taka
 
 - **Windows:** kurulum ve yönetici izni gerekmez. Program bilgisayarda kurulu WebView2'yi kullanır (Windows
   11'de hazır gelir, güncel Windows 10'da da çoğunlukla kuruludur).
-- **Linux:** arşivi aç (`tar -xzf Emanet-v0.1.0-linux-x86_64.tar.gz`), sonra `Emanet/linux/EmanetKasa.AppImage`'ı
+- **Linux:** arşivi aç (`tar -xzf Emanet-v1.0.0-linux-x86_64.tar.gz`), sonra `Emanet/linux/EmanetKasa.AppImage`'ı
   çalıştır. FUSE yoksa `./EmanetKasa.AppImage --appimage-extract-and-run` ile de açılır.
 
-> ⚠️ **v0.1.0'ın bilinen sınırları**
+> ⚠️ **v1.0.0'ın bilinen sınırları**
 > - Şifreleme bağımsız bir güvenlik denetiminden **geçmedi**. Gerçek verilerini koymadan önce **yedek al**.
 > - `.exe` dosyaları **imzasız**; ilk açılışta SmartScreen uyarı verebilir ("Ek bilgi → Yine de çalıştır").
 >   Önce özetini doğrula.
-> - Windows dosyaları, kurulumdaki sistem seçimi ekranı eklenmeden önceki bir commit'ten derlendi; Windows'taki
->   kurulum akışı biraz farklı görünebilir. Kasa biçimi aynıdır.
-> - AppImage Arch Linux'ta derlendi; eski glibc'li dağıtımlarda (Ubuntu 22.04, Debian 12) açılmayabilir.
->   Oralarda statik `emanet` komut satırı programı çalışır.
+> - Windows sürümü otomatik testlerden geçti; yeni dosya ekranı ve video oynatma Windows'ta henüz elle denenmedi.
+> - Linux'ta uygulama içinde en çok 512 MB'lık video oynar.
 
 ---
 
@@ -246,9 +246,10 @@ hatanın tersidir: çözülmüş veri diske yazılmaz, şifreden anahtar güncel
 | 1 | Tasarım belgesi: tehdit modeli, dosya biçimi, kriptografi, USB düzeni | ✅ |
 | 2 | Kasa çekirdeği + komut satırı + testler (test vektörleri, kurcalama, bulanıklaştırma, USB çekme) | ✅ Testler yeşil; gerçek USB çekme denemesi bekliyor |
 | 3 | Arayüz tasarım sistemi ve tıklanabilir maket | ✅ Onaylandı |
-| 4 | Tauri masaüstü uygulaması (Linux + Windows) | ✅ v0.1.0'da yayında; Linux'ta gerçek kasayla denendi, Windows denemeleri sürüyor |
-| 5 | İlk sürüm: Linux AppImage + statik komut satırı, Windows `EmanetKasa.exe` + `emanet.exe` | ✅ [v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0) yayımlandı |
-| 5.1 | Sonraki sürüm paketleri: birleşik paket, WebView2'li Windows zip'i, eski dağıtımlarda da açılan AppImage, imzalı `.exe` | ⏳ Sıradaki |
+| 4 | Tauri masaüstü uygulaması (Linux + Windows) | ✅ v1.0.0'da yayında; Linux'ta gerçek kasayla denendi, Windows denemeleri sürüyor |
+| 5 | İlk deneme sürümü | ✅ [v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0) |
+| 5.1 | İlk kararlı sürüm: yeni dosya ekranı, video ve ses, çöp kutusu, birleşik paket, Ubuntu 22.04'te derlenen AppImage | ✅ [v1.0.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v1.0.0) |
+| 5.2 | WebView2'li Windows paketi, imzalı `.exe` | ⏳ Sıradaki |
 | 6 | Sanal sürücü (isteğe bağlı, v2) | ⏳ |
 | — | macOS | ⏳ Sonraki etap |
 
@@ -401,7 +402,7 @@ işletim sisteminde de sorun çıkarmaz.
 <details>
 <summary><b>Katkı</b></summary>
 
-Proje erken aşamada (v0.1.0). Tasarım belgesine ve koda yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
+İlk kararlı sürüm yayında (v1.0.0). Tasarım belgesine ve koda yorum ve itirazlar [issue](https://github.com/MustafaKemal0146/emanet/issues)
 olarak açılabilir. Kod katkısı kabul edilmeye başladığında katkıcılardan bir **katkı sözleşmesi (CLA)**
 imzalamaları istenecek; metni o zaman eklenecek.
 

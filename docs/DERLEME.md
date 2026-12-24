@@ -243,7 +243,7 @@ klasörü zaten `cikti/Emanet/linux` altında. Sonra Arch'ta:
 
 ```bash
 cd ~/emanet
-bash masaustu/arac/paketleri-hazirla.sh v0.1.1
+bash masaustu/arac/paketleri-hazirla.sh v1.0.1
 ```
 
 Betik önce her klasörü kendi `SHA256SUMS.txt` dosyasıyla doğrular (kopyalarken bozulduysa durur), sonra
@@ -252,15 +252,15 @@ Actions'taki taslak sürüm de aynı betiği kullanır.
 
 ### Yayımlamak
 
-Sürümler `main` dalından, `vX.Y.Z` etiketiyle GitHub Releases'a konur (ilk sürüm:
-[v0.1.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v0.1.0)).
+Sürümler `main` dalından, `vX.Y.Z` etiketiyle GitHub Releases'a konur (ilk kararlı sürüm:
+[v1.0.0](https://github.com/MustafaKemal0146/emanet/releases/tag/v1.0.0)).
 Yayımlama yalnızca proje sahibinin onayıyla yapılır:
 
 ```bash
 cd cikti/yayin
-gh release create v0.1.1 --target main --title "Emanet v0.1.1" --notes-file surum-notu.md \
-  Emanet-v0.1.1-birlesik.zip Emanet-v0.1.1-windows-x86_64.zip \
-  Emanet-v0.1.1-linux-x86_64.tar.gz SHA256SUMS.txt
+gh release create v1.0.1 --target main --title "Emanet v1.0.1" --notes-file surum-notu.md \
+  Emanet-v1.0.1-birlesik.zip Emanet-v1.0.1-windows-x86_64.zip \
+  Emanet-v1.0.1-linux-x86_64.tar.gz SHA256SUMS.txt
 ```
 
 Sürüm notunda dosyaların SHA-256 özetleri ve bilinen sınırlar yer alır.
