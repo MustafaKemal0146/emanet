@@ -472,8 +472,15 @@ kurtarma taraması onu bulur ve kullanıcıya "Yarım kalan 1 dosya bulundu, ekl
 
 **Karar:** Sanal sürücü v1'de yok. Dosyalar uygulamanın içinde açılır ve çözülmüş veri yalnızca bellekte durur.
 
-- **Uygulama içinde görüntülenecek türler (öneri):** düz metin, resim (PNG, JPEG, WebP, GIF), PDF.
-  Belki ses ve video (tarayıcı motorunun desteklediği biçimler).
+- **Uygulama içinde görüntülenecek türler:** düz metin, resim (PNG, JPEG, WebP, GIF, BMP), PDF, ses ve
+  video. Ses ve videonun gerçekten oynaması webview'ün çözücülerine bağlıdır (Linux'ta GStreamer
+  eklentileri); oynamayan dosya dışa aktarılır.
+- **Rastgele erişim.** Büyük dosya baştan çözülmeden ortasından okunabilir: STREAM parçaları ayrı ayrı
+  doğrulanır. Sondan kesilme açılışta yakalanır, çünkü son parça "son" bayrağıyla, dosya uzunluğu da üst
+  verideki boyutla (ve varsa dolguyla) karşılaştırılarak denetlenir. Ortadaki bir parçanın bozukluğu ancak
+  o parça okunurken görülür; bozuk parçanın hiçbir baytı verilmez. Dosya biçimi değişmemiştir.
+- **Küçük resimler** Rust tarafında üretilir ve yalnızca sınırlı bir bellek önbelleğinde durur; diske
+  (kasaya ya da bilgisayara) yazılmaz, kasa kilitlenince silinir.
 - **Diğer türler** (örneğin `.docx`, `.xlsx`): uygulama içinde açılamaz. Kullanıcıya "Dışa aktar" sunulur ve
   açıkça uyarılır: "Dosya bu bilgisayara şifresiz kaydedilecek."
 
@@ -491,7 +498,9 @@ gösterilir. Emanet, dışa aktarılan kopyayı izlemez ya da silmez.
   değiştirir ama tek onayla yazılır (§9, kural 3): dosya hiçbir anda iki yerde ya da hiçbir yerde görünmez.
 - Silme önce dizin kaydını kaldırır, sonra nesne dosyasını siler. Silinen şifreli veri flash bellekte fiziksel
   olarak kalabilir (bkz. [10.4](#104-silme-ve-flash-bellek)).
-- **Öneri:** v1'de çöp kutusu yok, silmeden önce onay sorulur.
+- **Çöp kutusu:** arayüzde silme önce çöpe taşır. Çöp kasanın içinde, ayrılmış `/.emanet` klasöründedir;
+  yani şifrelidir, yer kaplamaya devam eder, bütünlük taramasına ve anahtar yenilemeye girer. Kalıcı silme
+  ve çöpü boşaltma ayrı işlemlerdir. Çöp kendiliğinden boşalmaz. Komut satırındaki `sil` kalıcıdır.
 
 ### 7.7 Şifre değiştirme ve anahtarı yenileme
 
@@ -596,7 +605,9 @@ veremez. Bu bölüm neyin yapıldığını ve neyin elde olmadığını ayırır
   bunu günlüğe yazar.
 - **Bellek dökümü kapalı.** Linux'ta süreç başında çekirdek dökümü kapatılır (`PR_SET_DUMPABLE`).
 - **Arayüz önbelleği.** (4. aşama) Tauri'nin web görünümü dosyaları kendi önbelleğine yazabilir. Çözülmüş
-  içerik `no-store` başlığıyla sunulur; web görünümünün veri klasörü USB'de tutulur ve kapanışta silinir.
+  içerik `no-store` başlığıyla sunulur; pencere gizli (incognito) kiptedir. Medya için yerel ağ sunucusu
+  açılmaz: içerik ya komut yanıtıyla ya da yalnızca bu pencerenin görebildiği `emanet-medya` protokolüyle,
+  rastgele 128 bitlik bir jetonla gider.
 - **Otomatik kilit.** Belirli süre işlem yapılmazsa (öneri: 10 dakika) kasa kendini kapatır ve anahtarlar
   silinir.
 
@@ -604,7 +615,8 @@ veremez. Bu bölüm neyin yapıldığını ve neyin elde olmadığını ayırır
 
 - **Takas alanı ve uyku dosyası:** kasa açıkken bilgisayar uykuya ya da hazırda bekletmeye geçerse bellek
   içeriği diske yazılabilir. Kilitli bellek MK'yi korur, ama görüntülenen dosyanın içeriği arayüz tarafında
-  kilitli bellekte değildir.
+  kilitli bellekte değildir. Aynısı küçük resimler ve oynatılan medya için de geçerlidir: Emanet kendi
+  kopyalarını kilitlemede bırakır, webview'e geçmiş baytların ne zaman silineceğini webview belirler.
 - **İşletim sisteminin kendi izleri:** küçük resim önbelleği, "son açılanlar" listeleri, arama dizinleme.
   Uygulama içinde görüntüleme bunları büyük ölçüde önler; dışa aktarılan dosyalar için önlenemez.
 - **Ekran görüntüsü, pano:** kullanıcının kopyaladığı metin panoda kalır.
@@ -672,7 +684,7 @@ emanet-gui (Tauri)      emanet-cli
 | `emanet-vault` | Kasa işlemleri: kur, aç, ekle, sil, taşı, şifre değiştir, anahtar yenile, onarım taraması, kilit sayacı, atomik yazma | Arayüz. Platforma özgü kısımlar (fsync, mlock) küçük bir katmanda |
 | `emanet-platform` | İşletim sistemine özgü süreç sertleştirme (çekirdek dökümü, `ptrace`, Windows hata raporu) ve anahtarlar için kilitli bellek havuzu. Çalışma alanında `unsafe` yalnızca burada, gerekçesiyle | Kasa işlemleri |
 | `emanet-cli` | Komut satırı: `emanet kur`, `bilgi`, `listele`, `ekle`, `disa-aktar`, `oku`, `klasor`, `tasi`, `sil`, `sifre`, `koruma-artir`, `kurtar`, `kurtarma`, `anahtar-yenile`, `onar`, `usb-testi` (ayrıntı: `emanet --yardim`) | |
-| `emanet-gui` | Tauri arayüzü; tasarım sistemi ve maket onayından sonra | Kripto ayrıntısı |
+| `emanet-uygulama` + `masaustu/` (şemada `emanet-gui`) | Arayüzün hizmet katmanı (eşzamanlılık, medya, küçük resim, çöp kutusu) ve Tauri kabuğu | Kripto ayrıntısı |
 | `emanet-drive` | Sanal sürücü: Linux FUSE, Windows WinFsp | Karar verilirse, en son |
 
 İlkeler:
@@ -752,8 +764,8 @@ Kalan sorular hâlâ açık:
 | 5 | Windows'ta WebView2 yoksa | Uyarı / sabit sürüm gömme | Uyarı |
 | 6 | Argon2id varsayılanları | Ölçümle | 2. aşamada ölçüp bu belgeye yazmak |
 | 7 | Kurtarma anahtarı biçimi | Harf-rakam grupları / kelime listesi | Crockford base32 grupları (Türkçe kelime listesi ayrı bir iş) |
-| 8 | Çöp kutusu | Yok / var | v1'de yok, onaylı silme |
-| 9 | Uygulama içinde açılacak türler | Metin, resim, PDF, ses/video | Metin, resim, PDF ile başlamak |
+| 8 | Çöp kutusu | Yok / var | **Yapıldı:** kasa içinde, şifreli (§7.6) |
+| 9 | Uygulama içinde açılacak türler | Metin, resim, PDF, ses/video | **Yapıldı:** hepsi (§7.4) |
 | 10 | Otomatik kilit süresi | 5 / 10 / 30 dk / ayarlanabilir | 10 dk, ayarlanabilir |
 
 ---

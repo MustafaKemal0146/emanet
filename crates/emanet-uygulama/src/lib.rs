@@ -15,7 +15,11 @@
 
 #![forbid(unsafe_code)]
 
+mod cop;
 pub mod hata;
+pub mod hizmet;
+pub mod kucuk_resim;
+pub mod medya;
 pub mod surucu;
 pub mod usb;
 
@@ -29,10 +33,14 @@ use serde::{Deserialize, Serialize};
 use std::fs::File;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use zeroize::Zeroizing;
 
+pub use cop::CopOgesi;
 pub use hata::{Sonuc, UygulamaHatasi};
+pub use hizmet::{Hizmet, Oturum};
 
 /// Kasanın içinde uygulamaya ayrılmış klasör. Arayüzde gösterilmez.
 pub const AYRILMIS: &str = "/.emanet";
@@ -342,10 +350,54 @@ pub struct Ilerleme {
 pub struct EklemeSonucu {
     /// Eklenen dosyalar.
     pub eklenen: Vec<String>,
-    /// Zaten var olduğu için atlananlar (üstüne yazma kapalıyken).
+    /// Zaten var olduğu için atlananlar ([`Cakisma::Atla`]).
     pub atlanan: Vec<String>,
     /// Hata verenler (yol, neden).
     pub hatali: Vec<(String, String)>,
+    /// İptal ya da kilitleme yüzünden bitmeden durdu; `eklenen`ler kasadadır.
+    pub iptal: bool,
+}
+
+/// Hedefte aynı adlı dosya varsa ne yapılır.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Cakisma {
+    /// Var olan kalır, yenisi eklenmez.
+    Atla,
+    /// Var olanın yerine yenisi geçer.
+    Degistir,
+    /// Yenisi "ad (2).uzantı" olarak eklenir.
+    Ikisi,
+}
+
+/// Birden çok öğe üzerindeki işlemin sonucu: hata veren öğe diğerlerini durdurmaz.
+#[derive(Debug, Clone, Serialize, PartialEq, Eq, Default)]
+pub struct KismiSonuc {
+    /// Başarılı olanlar.
+    pub tamam: Vec<String>,
+    /// Hata verenler (öğe, neden).
+    pub hatali: Vec<(String, String)>,
+}
+
+/// Eklenecek bir kaynak dosya.
+pub(crate) struct EklenecekDosya {
+    pub kaynak: PathBuf,
+    /// Kasa içindeki istenen yol.
+    pub yol: String,
+    pub boyut: u64,
+}
+
+/// Tek dosyalık eklemenin sonucu.
+pub(crate) enum Ekleme {
+    Eklendi(String),
+    Atlandi,
+}
+
+/// Sürmekte olan bir ekleme; kasa ortasında kilitlenirse günlüğe o ana kadarki sayı yazılır.
+struct SurenEkleme {
+    no: u64,
+    adet: usize,
+    hedef: String,
 }
 
 /// Bütünlük taraması sonucu.
@@ -363,7 +415,7 @@ pub struct TaramaSonucu {
     pub geri_eklenen: Vec<String>,
 }
 
-/// Uygulama durumu. Tauri tarafında bir `Mutex` içinde tutulur.
+/// Uygulama durumu. [`Hizmet`] içinde bir `Mutex` arkasında tutulur.
 pub struct Uygulama {
     kasa_yolu: Option<PathBuf>,
     kasa: Option<Kasa>,
@@ -373,6 +425,12 @@ pub struct Uygulama {
     /// Kurulumda ya da yeni kurtarma anahtarında üretilen, kullanıcı kaydedene ya da
     /// pencereyi kapatana kadar bellekte tutulan anahtar metni.
     bekleyen_kurtarma: Option<Zeroizing<String>>,
+    /// Kasadan türeyen çözülmüş veri; kasa kilitlenince temizlenir.
+    oturum: Arc<Oturum>,
+    /// Kasa her açıldığında ve kilitlendiğinde artar.
+    oturum_no: u64,
+    suren_eklemeler: Vec<SurenEkleme>,
+    ekleme_sayaci: u64,
 }
 
 fn simdi() -> i64 {
@@ -440,17 +498,56 @@ fn ust_klasor(yol: &str) -> String {
     }
 }
 
-/// Ekleme sırasında okunan baytları sayan okuyucu.
+/// Birlikte seçilmiş yollardan üstü de seçili olanları ayıklar: klasör zaten içindekilerle
+/// işlenir. Sıra korunur, yinelenenler bir kez kalır.
+fn ust_secimler(yollar: &[String]) -> Vec<String> {
+    let hepsi: Vec<String> = yollar.iter().map(|y| yol_normallestir(y)).collect();
+    let mut sonuc: Vec<String> = Vec::new();
+    for y in &hepsi {
+        let ustu_secili = hepsi.iter().any(|u| {
+            y.strip_prefix(u.as_str())
+                .is_some_and(|k| k.starts_with('/'))
+        });
+        if !ustu_secili && !sonuc.contains(y) {
+            sonuc.push(y.clone());
+        }
+    }
+    sonuc
+}
+
+/// Ekleme sırasında okunan baytları sayan okuyucu. `sayac` `false` dönerse okuma hata verir ve
+/// kasa katmanı yarım `.gecici` nesneyi siler.
 struct SayanOkuyucu<'a, R: Read> {
     ic: R,
-    sayac: &'a mut dyn FnMut(u64),
+    sayac: &'a mut dyn FnMut(u64) -> bool,
 }
 
 impl<R: Read> Read for SayanOkuyucu<'_, R> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let n = self.ic.read(buf)?;
-        (self.sayac)(n as u64);
+        if !(self.sayac)(n as u64) {
+            // `Interrupted` olmamalı: okuyanlar onu "yeniden dene" sayar.
+            return Err(io::Error::other("ekleme iptal edildi"));
+        }
         Ok(n)
+    }
+}
+
+/// Program kapanırken dışa aktarmayı kesen yazıcı.
+struct KesilenYazici<'a, W: Write> {
+    ic: W,
+    oturum: &'a Oturum,
+}
+
+impl<W: Write> Write for KesilenYazici<'_, W> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        if self.oturum.kapaniyor.load(Ordering::SeqCst) {
+            return Err(io::Error::other("program kapanıyor"));
+        }
+        self.ic.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.ic.flush()
     }
 }
 
@@ -483,7 +580,19 @@ impl Uygulama {
             gunluk: Vec::new(),
             tercihler: Tercihler::default(),
             bekleyen_kurtarma: None,
+            oturum: Arc::default(),
+            oturum_no: 0,
+            suren_eklemeler: Vec::new(),
+            ekleme_sayaci: 0,
         }
+    }
+
+    pub(crate) fn oturum(&self) -> Arc<Oturum> {
+        Arc::clone(&self.oturum)
+    }
+
+    pub(crate) fn oturum_no(&self) -> u64 {
+        self.oturum_no
     }
 
     /// Kasa klasörünü seçer (kasa kilitlenir).
@@ -530,7 +639,7 @@ impl Uygulama {
             .ok_or_else(|| UygulamaHatasi::yeni("kasa_yok", "kasa klasörü seçilmedi"))
     }
 
-    fn kasa(&self) -> Sonuc<&Kasa> {
+    pub(crate) fn kasa(&self) -> Sonuc<&Kasa> {
         self.kasa.as_ref().ok_or_else(UygulamaHatasi::acik_degil)
     }
 
@@ -577,6 +686,7 @@ impl Uygulama {
         )?;
         self.kasa_yolu = Some(klasor.clone());
         self.kasa = Some(kasa);
+        self.oturum_no += 1;
         self.gunluk.clear();
         self.tercihler = Tercihler {
             sifre_tarihi: Some(simdi()),
@@ -633,7 +743,9 @@ impl Uygulama {
 
     fn acildi(&mut self, kasa: Kasa, onceki_yanlis: u32, ileti: &str) -> Sonuc<AcilisOzeti> {
         let r = kasa.acilis_raporu().clone();
+        self.zorla_kilitle();
         self.kasa = Some(kasa);
+        self.oturum_no += 1;
         self.gunluk = self.json_oku(GUNLUK).unwrap_or_default();
         self.tercihler = self.json_oku(TERCIHLER).unwrap_or_default();
         if onceki_yanlis > 0 {
@@ -658,15 +770,16 @@ impl Uygulama {
         })
     }
 
-    /// Kilitler: anahtarlar bellekten silinir (Kasa düşürülünce sıfırlanır).
+    /// Kilitler: anahtarlar bellekten silinir (Kasa düşürülünce sıfırlanır); açık medya
+    /// okuyucuları ve küçük resimler de bırakılır.
     pub fn kilitle(&mut self) {
         if self.kasa.is_some() {
+            for e in std::mem::take(&mut self.suren_eklemeler) {
+                self.ekleme_olayi(&e);
+            }
             self.olay("kilit", "Kasa kilitlendi");
         }
-        self.kasa = None;
-        self.gunluk.clear();
-        self.tercihler = Tercihler::default();
-        self.bekleyen_kurtarma = None;
+        self.zorla_kilitle();
     }
 
     /// Kasa klasörü hâlâ erişilebilir mi? (USB çekildi mi?)
@@ -676,7 +789,11 @@ impl Uygulama {
 
     /// USB çekildiğinde: yazmadan kilitler.
     pub fn zorla_kilitle(&mut self) {
-        self.kasa = None;
+        if self.kasa.take().is_some() {
+            self.oturum_no += 1;
+        }
+        self.oturum.temizle();
+        self.suren_eklemeler.clear();
         self.gunluk.clear();
         self.tercihler = Tercihler::default();
         self.bekleyen_kurtarma = None;
@@ -774,102 +891,85 @@ impl Uygulama {
 
     // ---- Yazma ----
 
-    /// Dosya ve klasörleri ekler. Klasörler alt klasörleriyle birlikte eklenir.
-    pub fn ekle(
-        &mut self,
-        hedef: &str,
-        kaynaklar: &[PathBuf],
-        ustune_yaz: bool,
-        ilerleme: &mut dyn FnMut(&Ilerleme),
-    ) -> Sonuc<EklemeSonucu> {
-        ayrilmis_engelle(hedef)?;
-        self.kasa()?;
-        let hedef = yol_normallestir(hedef);
-        // (kaynak dosya, kasa içi yol, boyut) ve oluşturulacak klasörler.
-        let mut dosyalar: Vec<(PathBuf, String, u64)> = Vec::new();
-        let mut klasorler: Vec<String> = Vec::new();
-        let mut hatali = Vec::new();
-        for k in kaynaklar {
-            let Some(ad) = k.file_name().and_then(|a| a.to_str()) else {
-                hatali.push((k.display().to_string(), "ad UTF-8 değil".into()));
-                continue;
-            };
-            let yol = birlestir(&hedef, ad);
-            topla(k, &yol, &mut dosyalar, &mut klasorler, &mut hatali);
-        }
-        let toplam: u64 = dosyalar.iter().map(|d| d.2).sum();
-        let kasa = self.kasa.as_mut().ok_or_else(UygulamaHatasi::acik_degil)?;
-        for k in &klasorler {
-            match kasa.klasor_olustur(k) {
-                Ok(()) | Err(emanet_vault::KasaHatasi::ZatenVar(_)) => {}
-                Err(e) => hatali.push((k.clone(), e.to_string())),
-            }
-        }
-        let mut sonuc = EklemeSonucu {
-            hatali,
-            ..Default::default()
-        };
-        let adet = dosyalar.len();
-        let mut yapilan = 0u64;
-        for (i, (kaynak, yol, boyut)) in dosyalar.into_iter().enumerate() {
-            let mut bilgi = Ilerleme {
-                dosya: yol.clone(),
-                sira: i + 1,
-                adet,
-                yapilan,
-                toplam,
-            };
-            ilerleme(&bilgi);
-            let sonuc_dosya = (|| -> Sonuc<()> {
-                let f = File::open(&kaynak)?;
-                let mtime = f
-                    .metadata()
-                    .and_then(|m| m.modified())
-                    .ok()
-                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
-                    .map(|d| d.as_secs() as i64)
-                    .unwrap_or_else(simdi);
-                let baslangic = yapilan;
-                let mut son_bildirim = Instant::now();
-                let mut sayac = |n: u64| {
-                    bilgi.yapilan += n;
-                    if son_bildirim.elapsed() >= Duration::from_millis(100) {
-                        son_bildirim = Instant::now();
-                        ilerleme(&bilgi);
-                    }
-                };
-                let mut okuyucu = SayanOkuyucu {
-                    ic: io::BufReader::new(f),
-                    sayac: &mut sayac,
-                };
-                let r = kasa.ekle(&yol, &mut okuyucu, boyut, mtime, ustune_yaz);
-                yapilan = baslangic + boyut;
-                Ok(r?)
-            })();
-            match sonuc_dosya {
-                Ok(()) => sonuc.eklenen.push(yol),
-                Err(e) if e.kod == "zaten_var" => sonuc.atlanan.push(yol),
-                Err(e) => sonuc.hatali.push((yol, e.mesaj)),
-            }
-        }
-        ilerleme(&Ilerleme {
-            dosya: String::new(),
-            sira: adet,
-            adet,
-            yapilan: toplam,
-            toplam,
+    /// Süren eklemeyi kaydeder; numarasını döndürür.
+    pub(crate) fn ekleme_basladi(&mut self, hedef: &str) -> u64 {
+        self.ekleme_sayaci += 1;
+        self.suren_eklemeler.push(SurenEkleme {
+            no: self.ekleme_sayaci,
+            adet: 0,
+            hedef: hedef.into(),
         });
-        if !sonuc.eklenen.is_empty() {
-            self.olay(
-                "ekle",
-                &format!(
-                    "{} dosya eklendi → {}",
-                    sonuc.eklenen.len(),
-                    if hedef == "/" { "Kasa" } else { &hedef }
-                ),
-            );
+        self.ekleme_sayaci
+    }
+
+    /// Eklemeyi günlüğe yazar (araya kilitleme girdiyse o yazmıştır).
+    pub(crate) fn ekleme_bitti(&mut self, no: u64) {
+        if let Some(i) = self.suren_eklemeler.iter().position(|e| e.no == no) {
+            let e = self.suren_eklemeler.remove(i);
+            self.ekleme_olayi(&e);
         }
-        Ok(sonuc)
+    }
+
+    fn ekleme_olayi(&mut self, e: &SurenEkleme) {
+        if e.adet > 0 {
+            let hedef = if e.hedef == "/" { "Kasa" } else { &e.hedef };
+            self.olay("ekle", &format!("{} dosya eklendi → {hedef}", e.adet));
+        }
+    }
+
+    /// Eklenen klasör ağacının bir klasörü; varsa içine eklenir.
+    pub(crate) fn ekleme_klasoru(&mut self, yol: &str) -> Sonuc<()> {
+        ayrilmis_engelle(yol)?;
+        match self.kasa_mut()?.klasor_olustur(yol) {
+            Ok(()) | Err(emanet_vault::KasaHatasi::ZatenVar(_)) => Ok(()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    /// Tek dosya ekler. `sayac` okunan her tampon için çağrılır; `false` dönerse ekleme durur
+    /// ve kasada iz kalmaz.
+    pub(crate) fn dosya_ekle(
+        &mut self,
+        ekleme_no: u64,
+        d: &EklenecekDosya,
+        cakisma: Cakisma,
+        sayac: &mut dyn FnMut(u64) -> bool,
+    ) -> Sonuc<Ekleme> {
+        ayrilmis_engelle(&d.yol)?;
+        let f = File::open(&d.kaynak)?;
+        let mtime = f
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+            .map(|d| d.as_secs() as i64)
+            .unwrap_or_else(simdi);
+        let kasa = self.kasa_mut()?;
+        let mut yol = d.yol.clone();
+        if cakisma == Cakisma::Ikisi {
+            let ust = ust_klasor(&yol);
+            let dolu = kasa.listele(&ust)?;
+            let ad = emanet_vault::ad::denetle(&ad_bolumu(&yol))?;
+            let ad = emanet_vault::ad::bos_ad(&ad, |a| {
+                dolu.iter().any(|g| emanet_vault::ad::ayni(&g.ad, a))
+            });
+            yol = birlestir(&ust, &ad);
+        }
+        let mut okuyucu = SayanOkuyucu {
+            ic: io::BufReader::new(f),
+            sayac,
+        };
+        let ustune = cakisma == Cakisma::Degistir;
+        match kasa.ekle(&yol, &mut okuyucu, d.boyut, mtime, ustune) {
+            Ok(()) => {
+                if let Some(e) = self.suren_eklemeler.iter_mut().find(|e| e.no == ekleme_no) {
+                    e.adet += 1;
+                }
+                Ok(Ekleme::Eklendi(yol))
+            }
+            Err(emanet_vault::KasaHatasi::ZatenVar(_)) => Ok(Ekleme::Atlandi),
+            Err(e) => Err(e.into()),
+        }
     }
 
     /// Seçilen kayıtları şifresiz olarak `hedef_klasor`e çıkarır. Klasörler alt
@@ -886,7 +986,13 @@ impl Uygulama {
         let mut cikan = Vec::new();
         for y in yollar {
             ayrilmis_engelle(y)?;
-            aktar(kasa, &yol_normallestir(y), hedef_klasor, &mut cikan)?;
+            aktar(
+                kasa,
+                &self.oturum,
+                &yol_normallestir(y),
+                hedef_klasor,
+                &mut cikan,
+            )?;
         }
         self.olay(
             "aktar",
@@ -926,40 +1032,75 @@ impl Uygulama {
         Ok(yeni)
     }
 
-    /// Kayıtları başka bir klasöre taşır.
-    pub fn tasi(&mut self, yollar: &[String], hedef_klasor: &str) -> Sonuc<Vec<String>> {
+    /// Kayıtları başka bir klasöre taşır. `tamam` yeni yollardır, `hatali` eski yollar.
+    pub fn tasi(&mut self, yollar: &[String], hedef_klasor: &str) -> Sonuc<KismiSonuc> {
         ayrilmis_engelle(hedef_klasor)?;
-        let kasa = self.kasa_mut()?;
-        let mut yeni = Vec::new();
-        for y in yollar {
-            ayrilmis_engelle(y)?;
-            let hedef = birlestir(hedef_klasor, &ad_bolumu(y));
-            kasa.tasi(&yol_normallestir(y), &hedef)?;
-            yeni.push(hedef);
+        self.kasa()?;
+        let mut sonuc = KismiSonuc::default();
+        for y in ust_secimler(yollar) {
+            let hedef = birlestir(hedef_klasor, &ad_bolumu(&y));
+            let r = ayrilmis_engelle(&y)
+                .and_then(|()| ayrilmis_engelle(&hedef))
+                .and_then(|()| Ok(self.kasa_mut()?.tasi(&y, &hedef)?));
+            match r {
+                Ok(()) => sonuc.tamam.push(hedef),
+                Err(e) => sonuc.hatali.push((y, e.mesaj)),
+            }
         }
-        self.olay(
+        self.toplu_olay(
             "tasi",
-            &format!(
-                "{} öğe taşındı → {}",
-                yeni.len(),
-                yol_normallestir(hedef_klasor)
-            ),
+            &format!("taşındı → {}", yol_normallestir(hedef_klasor)),
+            "taşınamadı",
+            &sonuc,
         );
-        Ok(yeni)
+        Ok(sonuc)
     }
 
-    /// Kayıtları siler (klasörler içleriyle).
-    pub fn sil(&mut self, yollar: &[String]) -> Sonuc<usize> {
-        let kasa = self.kasa_mut()?;
-        for y in yollar {
-            ayrilmis_engelle(y)?;
-            kasa.sil(&yol_normallestir(y), true)?;
+    /// Kayıtları kalıcı olarak siler (klasörler içleriyle).
+    pub fn sil(&mut self, yollar: &[String]) -> Sonuc<KismiSonuc> {
+        self.kasa()?;
+        let mut sonuc = KismiSonuc::default();
+        for y in ust_secimler(yollar) {
+            match ayrilmis_engelle(&y).and_then(|()| self.kalici_sil(&y)) {
+                Ok(()) => sonuc.tamam.push(y),
+                Err(e) => sonuc.hatali.push((y, e.mesaj)),
+            }
         }
-        self.olay(
-            "sil",
-            &format!("{} öğe kalıcı olarak silindi", yollar.len()),
-        );
-        Ok(yollar.len())
+        self.toplu_olay("sil", "kalıcı olarak silindi", "silinemedi", &sonuc);
+        Ok(sonuc)
+    }
+
+    /// Siler. Kayıt gittikten sonra şifreli nesnenin silinmesi yarıda kalırsa (kasa bunu bir
+    /// sonraki açılışta bitirir) silme olmuş sayılır.
+    fn kalici_sil(&mut self, yol: &str) -> Sonuc<()> {
+        let kasa = self.kasa_mut()?;
+        kasa.bilgi(yol)?;
+        match kasa.sil(yol, true) {
+            Err(_)
+                if matches!(
+                    kasa.bilgi(yol),
+                    Err(emanet_vault::KasaHatasi::Bulunamadi(_))
+                ) =>
+            {
+                Ok(())
+            }
+            r => Ok(r?),
+        }
+    }
+
+    /// Toplu işlemin günlüğü: gerçekten yapılan ve yapılamayan sayılar.
+    fn toplu_olay(&mut self, tur: &str, oldu: &str, olmadi: &str, s: &KismiSonuc) {
+        let (n, h) = (s.tamam.len(), s.hatali.len());
+        match (n, h) {
+            (0, 0) => {}
+            (0, _) => self.olay("uyari", &format!("{h} öğe {olmadi}")),
+            (_, 0) => self.olay(tur, &format!("{n} öğe {oldu}")),
+            _ => self.olay(tur, &format!("{n} öğe {oldu}; {h} öğe {olmadi}")),
+        }
+    }
+
+    fn saat(&self) -> i64 {
+        (self.ayarlar.saat)()
     }
 
     // ---- Bakım ----
@@ -1178,7 +1319,7 @@ pub fn kurtarma_metni(anahtar: &str, kimlik: &str) -> String {
 fn topla(
     kaynak: &Path,
     yol: &str,
-    dosyalar: &mut Vec<(PathBuf, String, u64)>,
+    dosyalar: &mut Vec<EklenecekDosya>,
     klasorler: &mut Vec<String>,
     hatali: &mut Vec<(String, String)>,
 ) {
@@ -1210,7 +1351,11 @@ fn topla(
             }
         }
     } else {
-        dosyalar.push((kaynak.to_path_buf(), yol.to_string(), md.len()));
+        dosyalar.push(EklenecekDosya {
+            kaynak: kaynak.to_path_buf(),
+            yol: yol.to_string(),
+            boyut: md.len(),
+        });
     }
 }
 
@@ -1229,14 +1374,20 @@ fn bos_ad(klasor: &Path, ad: &str) -> PathBuf {
         .expect("sonsuz aralık")
 }
 
-fn aktar(kasa: &Kasa, yol: &str, hedef: &Path, cikan: &mut Vec<String>) -> Sonuc<()> {
+fn aktar(
+    kasa: &Kasa,
+    oturum: &Oturum,
+    yol: &str,
+    hedef: &Path,
+    cikan: &mut Vec<String>,
+) -> Sonuc<()> {
     let g = kasa.bilgi(yol)?;
     let ad = ad_bolumu(yol);
     if g.tur == KayitTuru::Dizin {
         let alt = bos_ad(hedef, &ad);
         std::fs::create_dir_all(&alt)?;
         for c in kasa.listele(yol)? {
-            aktar(kasa, &birlestir(yol, &c.ad), &alt, cikan)?;
+            aktar(kasa, oturum, &birlestir(yol, &c.ad), &alt, cikan)?;
         }
         return Ok(());
     }
@@ -1250,7 +1401,7 @@ fn aktar(kasa: &Kasa, yol: &str, hedef: &Path, cikan: &mut Vec<String>) -> Sonuc
     ));
     let sonuc = (|| -> Sonuc<()> {
         let mut f = io::BufWriter::new(File::create(&gecici)?);
-        kasa.disa_aktar(yol, &mut f)?;
+        kasa.disa_aktar(yol, &mut KesilenYazici { ic: &mut f, oturum })?;
         let f = f.into_inner().map_err(|e| e.into_error())?;
         f.sync_all()?;
         std::fs::rename(&gecici, &dosya)?;
@@ -1259,6 +1410,12 @@ fn aktar(kasa: &Kasa, yol: &str, hedef: &Path, cikan: &mut Vec<String>) -> Sonuc
     if sonuc.is_err() {
         // Doğrulanamayan içerik yarım bırakılmaz.
         let _ = std::fs::remove_file(&gecici);
+        if oturum.kapaniyor.load(Ordering::SeqCst) {
+            return Err(UygulamaHatasi::yeni(
+                "iptal",
+                "program kapandığı için dışa aktarma durduruldu",
+            ));
+        }
     }
     sonuc?;
     cikan.push(dosya.display().to_string());

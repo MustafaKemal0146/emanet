@@ -22,7 +22,7 @@ USB'ye kopyalarken bu özetle karşılaştırır; tutmazsa kurulum durur.
 ### 1. Paketler (bir kez)
 
 ```bash
-sudo pacman -S --needed base-devel git github-cli rustup nodejs npm \
+sudo pacman -S --needed base-devel git github-cli rustup nodejs npm patchelf \
   webkit2gtk-4.1 gtk3 librsvg xdotool openssl file fuse2
 rustup default stable
 rustup target add x86_64-unknown-linux-musl
@@ -86,6 +86,21 @@ masaustu/arac/linux-paketle.sh --konteyner
 Aynı çıktıyı `cikti/` altına üretir ve Arch dahil bütün yeni dağıtımlarda açılır.
 Komut satırı programı (`emanet`) statik olduğu için iki yolda da her yerde çalışır.
 
+### AppImage'da ses ve video
+
+WebKitGTK sesi ve videoyu GStreamer eklentileriyle çözer. AppImage başlatıcısı eklenti yolunu paketin
+içine çevirdiği için **sistemde kurulu eklentiler kullanılmaz**; gömülmezlerse hiçbir medya oynamaz ve
+sayfa ilk oynatmada takılır. Bu yüzden `tauri.conf.json` içinde `bundleMediaFramework` açıktır.
+
+- AppImage, derleyen sistemde kurulu eklentileri taşır. `--konteyner` ve Actions plugins-base, plugins-good
+  ve libav'ı kurar; H.264/AAC (MP4), VP9 (WebM) ve WAV denendi. Boyut yaklaşık 130 MB'tır.
+- Konteynersiz derlemede `patchelf` gerekir, yoksa `failed to run linuxdeploy` hatası çıkar. Bu yolda
+  hangi biçimlerin oynayacağı sizdeki `gst-*` paketlerine bağlıdır.
+- AV1 ve HEVC denenmedi. Oynamayan dosya dışa aktarılıp açılabilir.
+- GStreamer eklenti listesini `~/.cache/gstreamer-1.0/` altına yazar. Kasadan bir şey içermez, ama
+  programın o bilgisayarda çalıştığını gösteren bir iz olabilir.
+- Windows'ta ortamı WebView2 çözer; orada medya oynatma henüz denenmedi.
+
 ### Hata olursa
 
 Komutu çıktısı kaydedilecek şekilde tekrar çalıştır ve son 30 satıra bak:
@@ -101,6 +116,7 @@ Bilinen durumlar:
 |---|---|
 | `failed to run linuxdeploy` / `strip` hatası | Betik zaten `NO_STRIP=true` verir; `fuse2` kurulu mu bak |
 | `webkit2gtk-4.1 not found` | `sudo pacman -S webkit2gtk-4.1` |
+| AppImage'da `failed to run linuxdeploy` (`--verbose` ile: `patchelf not found`) | `sudo pacman -S patchelf` |
 | AppImage açılıyor ama pencere boş/siyah | `WEBKIT_DISABLE_DMABUF_RENDERER=1 ./EmanetKasa.AppImage` ile dene, sonucu bildir |
 | `GLIBC_2.xx not found` (başka dağıtımda) | `--konteyner` ile derle |
 

@@ -12,7 +12,8 @@ pub struct UygulamaHatasi {
     /// Sabit kod: `yanlis_sifre`, `kilitli`, `kasa_yok`, `kasa_var`, `acik_degil`,
     /// `bulunamadi`, `zaten_var`, `gecersiz_ad`, `gecersiz`, `bozuk`, `yer_yok`,
     /// `onarim_gerekli`, `yenileme_yarim`, `buyuk`, `dogrulama` (USB'ye kopyalanan program
-    /// SHA-256 denetiminden geçmedi), `gc`, `diger`.
+    /// SHA-256 denetiminden geçmedi), `desteklenmiyor` (küçük resmi ya da oynatması olmayan
+    /// tür), `jeton` (medya kapatılmış), `iptal`, `gc`, `diger`.
     pub kod: &'static str,
     /// Türkçe ileti.
     pub mesaj: String,

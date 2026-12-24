@@ -288,3 +288,204 @@ fn dev_boyutlu_ust_veri_bellek_ayirtmaz() {
     let veri = y.bitir().unwrap().0;
     assert!(matches!(oku(&a, &k, &veri), Err(Hata::BozukBicim(_))));
 }
+
+// ---- Rastgele erişim ----
+
+use std::io::{Cursor, Seek, SeekFrom};
+
+fn eris(
+    a: &AltAnahtarlar,
+    kimlik: &NesneKimligi,
+    veri: &[u8],
+) -> Sonuc<NesneErisim<Cursor<Vec<u8>>>> {
+    NesneErisim::ac(
+        Cursor::new(veri.to_vec()),
+        a,
+        NesneTuru::Dosya,
+        Some(kimlik),
+    )
+}
+
+fn eris_hepsi(e: &mut NesneErisim<Cursor<Vec<u8>>>) -> io::Result<Vec<u8>> {
+    let mut v = Vec::new();
+    e.seek(SeekFrom::Start(0))?;
+    e.read_to_end(&mut v)?;
+    Ok(v)
+}
+
+/// İçerik ve düz metin akışı için sınırdaki bütün boyutlar.
+fn sinir_boyutlari() -> Vec<usize> {
+    let mut b = vec![0, 1, 4000, PARCA - 1, PARCA, PARCA + 1, 2 * PARCA];
+    for toplam in [PARCA, 2 * PARCA] {
+        for fark in [-1i64, 0, 1] {
+            b.push(icerik_boyutu_toplam_icin((toplam as i64 + fark) as usize));
+        }
+    }
+    b
+}
+
+#[test]
+fn erisim_sinir_boyutlari() {
+    let a = alt(21);
+    let k = NesneKimligi([4; 16]);
+    for n in sinir_boyutlari() {
+        for dolgulu in [false, true] {
+            let icerik = desen(n);
+            let nesne = yaz(&a, k, &icerik, dolgulu);
+            let mut e = eris(&a, &k, &nesne).unwrap();
+            assert_eq!(e.boyut(), n as u64);
+            assert_eq!(e.ustveri().ad, "dosya.txt");
+            assert_eq!(eris_hepsi(&mut e).unwrap(), icerik, "boyut {n} {dolgulu}");
+            // Sondan bir bayt, sonun kendisi ve sonrası.
+            let mut b = [0u8; 8];
+            if n > 0 {
+                e.seek(SeekFrom::End(-1)).unwrap();
+                assert_eq!(e.read(&mut b).unwrap(), 1);
+                assert_eq!(b[0], icerik[n - 1]);
+            }
+            assert_eq!(e.read(&mut b).unwrap(), 0, "dolgu içerik sayılmaz");
+            e.seek(SeekFrom::Start(n as u64 + 1000)).unwrap();
+            assert_eq!(e.read(&mut b).unwrap(), 0);
+            assert!(e.seek(SeekFrom::End(-(n as i64) - 1)).is_err());
+        }
+    }
+}
+
+#[test]
+fn erisim_kesik_dosyayi_acilista_reddeder() {
+    let a = alt(22);
+    let k = NesneKimligi([5; 16]);
+    let parcali = PARCA + ETIKET;
+    for dolgulu in [false, true] {
+        let nesne = yaz(&a, k, &desen(3 * PARCA + 100), dolgulu);
+        let mut kesimler = vec![0, 50, BASLIK_UZUNLUK, BASLIK_UZUNLUK + 1];
+        for p in 1..=3 {
+            let s = BASLIK_UZUNLUK + p * parcali;
+            // Tam parça sınırında kesme: kalan parçaların hepsi tek başına geçerlidir.
+            kesimler.extend([s - 1, s, s + 1, s + ETIKET - 1, s + ETIKET]);
+        }
+        kesimler.push(nesne.len() - 1);
+        for kes in kesimler {
+            assert!(eris(&a, &k, &nesne[..kes]).is_err(), "kesim {kes}");
+        }
+        // Sona eklenen bayt da kabul edilmez.
+        let mut uzun = nesne.clone();
+        uzun.push(0);
+        assert!(eris(&a, &k, &uzun).is_err());
+    }
+}
+
+#[test]
+fn erisim_bozuk_parca_yalniz_kendisini_etkiler() {
+    let a = alt(23);
+    let k = NesneKimligi([6; 16]);
+    let icerik = desen(3 * PARCA + 100);
+    let mut nesne = yaz(&a, k, &icerik, false);
+    // Ortadaki (ikinci) parçada tek bit.
+    nesne[BASLIK_UZUNLUK + PARCA + ETIKET + 10] ^= 1;
+    let mut e = eris(&a, &k, &nesne).unwrap();
+    let mut b = vec![0u8; 100];
+    e.read_exact(&mut b).unwrap();
+    assert_eq!(b, icerik[..100]);
+    e.seek(SeekFrom::Start(PARCA as u64 + 50)).unwrap();
+    let h = e.read(&mut b).unwrap_err();
+    assert_eq!(h.kind(), io::ErrorKind::InvalidData);
+    // Hata tampona doğrulanmamış veri bırakmaz; yeniden deneme de hata verir.
+    assert!(e.read(&mut b).is_err());
+    let son = icerik.len() - 100;
+    e.seek(SeekFrom::Start(son as u64)).unwrap();
+    e.read_exact(&mut b).unwrap();
+    assert_eq!(b, icerik[son..]);
+    // İlk ve son parça açılışta doğrulanır.
+    for i in [BASLIK_UZUNLUK + 3, nesne.len() - 1, 30] {
+        let mut n2 = yaz(&a, k, &icerik, false);
+        n2[i] ^= 0x80;
+        assert!(eris(&a, &k, &n2).is_err(), "bayt {i}");
+    }
+}
+
+#[test]
+fn erisim_parca_yer_degistirme_ve_yanlis_kimlik() {
+    let a = alt(24);
+    let k = NesneKimligi([7; 16]);
+    let mut nesne = yaz(&a, k, &desen(4 * PARCA), false);
+    let p = PARCA + ETIKET;
+    let (b1, b2) = (BASLIK_UZUNLUK + p, BASLIK_UZUNLUK + 2 * p);
+    let ikinci = nesne[b1..b1 + p].to_vec();
+    nesne.copy_within(b2..b2 + p, b1);
+    nesne[b2..b2 + p].copy_from_slice(&ikinci);
+    let mut e = eris(&a, &k, &nesne).unwrap();
+    assert!(eris_hepsi(&mut e).is_err());
+    let nesne = yaz(&a, k, b"x", false);
+    assert!(matches!(
+        eris(&a, &NesneKimligi([8; 16]), &nesne),
+        Err(Hata::KimlikTutmuyor)
+    ));
+    assert!(matches!(
+        eris(&alt(25), &k, &nesne),
+        Err(Hata::Dogrulanamadi)
+    ));
+}
+
+#[test]
+fn erisim_uzunluk_ustveriyle_tutmali() {
+    // Doğru anahtarla yazılmış ama boyutu içerikle tutmayan nesneler.
+    let a = alt(26);
+    let k = NesneKimligi([9; 16]);
+    for (yazan, gercek) in [(10u64, 9usize), (10, 11), (u64::MAX, 10), (0, 1)] {
+        let mut u = uv("a");
+        u.boyut = yazan;
+        let uv = u.kodla().unwrap();
+        let mut y = NesneYazici::yeni(Vec::new(), &a, NesneTuru::Dosya, k).unwrap();
+        y.ekle(&(uv.len() as u32).to_le_bytes()).unwrap();
+        y.ekle(&uv).unwrap();
+        y.ekle(&vec![1u8; gercek]).unwrap();
+        let (nesne, _) = y.bitir().unwrap();
+        assert!(
+            matches!(eris(&a, &k, &nesne), Err(Hata::BozukBicim(_))),
+            "{yazan} {gercek}"
+        );
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(48))]
+    /// Rastgele erişim her zaman ardışık okuyucunun verdiği baytları verir.
+    #[test]
+    fn erisim_ardisikla_ayni(
+        n in 0usize..(3 * PARCA + 200),
+        dolgulu: bool,
+        okumalar in proptest::collection::vec((0usize..(3 * PARCA + 300), 0usize..(PARCA + 50)), 1..12),
+    ) {
+        let a = alt(27);
+        let k = NesneKimligi([10; 16]);
+        let nesne = yaz(&a, k, &desen(n), dolgulu);
+        let ardisik = oku(&a, &k, &nesne).unwrap();
+        let mut e = eris(&a, &k, &nesne).unwrap();
+        for (bas, uzunluk) in okumalar {
+            e.seek(SeekFrom::Start(bas as u64)).unwrap();
+            let mut v = Vec::new();
+            (&mut e).take(uzunluk as u64).read_to_end(&mut v).unwrap();
+            let b = bas.min(n);
+            prop_assert_eq!(&v[..], &ardisik[b..(b + uzunluk).min(n)]);
+        }
+        prop_assert_eq!(eris_hepsi(&mut e).unwrap(), ardisik);
+    }
+
+    /// Rastgele kesme ya da tek bit bozma hiçbir zaman yanlış veri verdirmez.
+    #[test]
+    fn erisim_bozulma_fark_edilir(n in 0usize..(2 * PARCA + 200), yer: u32, bit in 0u8..8, kes: bool) {
+        let a = alt(28);
+        let k = NesneKimligi([11; 16]);
+        let mut nesne = yaz(&a, k, &desen(n), false);
+        let i = yer as usize % nesne.len();
+        if kes {
+            nesne.truncate(i);
+            prop_assert!(eris(&a, &k, &nesne).is_err());
+        } else {
+            nesne[i] ^= 1 << bit;
+            let hepsi = eris(&a, &k, &nesne).map_err(io::Error::from).and_then(|mut e| eris_hepsi(&mut e));
+            prop_assert!(hepsi.is_err());
+        }
+    }
+}

@@ -204,6 +204,60 @@ fn parca_nonce(onek: &[u8; 19], sayac: u32, son: bool) -> [u8; 24] {
     n
 }
 
+/// `şifreli metin ‖ etiket` tutan tamponu yerinde çözer; tamponda yalnızca düz metin kalır.
+/// Doğrulanamazsa tampon boşaltılır. Tampon en az etiket kadar uzun olmalıdır.
+fn parca_coz(
+    sifreleyici: &XChaCha20Poly1305,
+    onek: &[u8; 19],
+    sayac: u32,
+    son: bool,
+    aad: &[u8; BASLIK_UZUNLUK],
+    tampon: &mut Vec<u8>,
+) -> Sonuc<()> {
+    let etiket_baslangic = tampon
+        .len()
+        .checked_sub(ETIKET)
+        .ok_or(Hata::Dogrulanamadi)?;
+    let mut etiket = [0u8; ETIKET];
+    etiket.copy_from_slice(&tampon[etiket_baslangic..]);
+    tampon.truncate(etiket_baslangic);
+    let nonce = parca_nonce(onek, sayac, son);
+    if sifreleyici
+        .decrypt_in_place_detached(
+            XNonce::from_slice(&nonce),
+            aad,
+            &mut tampon[..],
+            (&etiket).into(),
+        )
+        .is_err()
+    {
+        tampon.clear();
+        return Err(Hata::Dogrulanamadi);
+    }
+    Ok(())
+}
+
+/// Nesne başlığını okur; kimliği ve anahtar bağlılığını denetler. Ham başlık (AAD), ayrıştırılmış
+/// hâli ve nesnenin şifreleyicisi döner.
+fn baslik_coz<R: Read>(
+    kaynak: &mut R,
+    alt: &AltAnahtarlar,
+    tur: NesneTuru,
+    beklenen_kimlik: Option<&NesneKimligi>,
+) -> Sonuc<([u8; BASLIK_UZUNLUK], NesneBasligi, XChaCha20Poly1305)> {
+    let mut bas = [0u8; BASLIK_UZUNLUK];
+    let n = tam_oku(kaynak, &mut bas)?;
+    let baslik = NesneBasligi::ayristir(&bas[..n], tur)?;
+    if beklenen_kimlik.is_some_and(|k| *k != baslik.kimlik) {
+        return Err(Hata::KimlikTutmuyor);
+    }
+    let (sifreleyici, baglilik) = nesne_anahtari(alt, tur, &baslik.kimlik, &baslik.tuz);
+    if !bool::from(baglilik.ct_eq(&baslik.baglilik)) {
+        return Err(Hata::Dogrulanamadi);
+    }
+    Ok((bas, baslik, sifreleyici))
+}
+
 /// Düz metni STREAM yapısıyla şifreleyip alttaki yazıcıya yazan nesne yazıcısı.
 ///
 /// [`NesneYazici::bitir`] çağrılmadan bırakılırsa son parça yazılmaz ve nesne okunamaz;
@@ -366,24 +420,14 @@ impl<R: Read> DuzAkis<R> {
             true
         };
         self.tampon.truncate(n);
-        let etiket_baslangic = n - ETIKET;
-        let mut etiket = [0u8; ETIKET];
-        etiket.copy_from_slice(&self.tampon[etiket_baslangic..]);
-        self.tampon.truncate(etiket_baslangic);
-        let nonce = parca_nonce(&self.onek, self.sayac, son);
-        if self
-            .sifreleyici
-            .decrypt_in_place_detached(
-                XNonce::from_slice(&nonce),
-                &self.aad,
-                &mut self.tampon[..],
-                (&etiket).into(),
-            )
-            .is_err()
-        {
-            self.tampon.clear();
-            return Err(Hata::Dogrulanamadi);
-        }
+        parca_coz(
+            &self.sifreleyici,
+            &self.onek,
+            self.sayac,
+            son,
+            &self.aad,
+            &mut self.tampon,
+        )?;
         self.konum = 0;
         if son {
             self.son_okundu = true;
@@ -448,18 +492,7 @@ impl<R: Read> NesneOkuyucu<R> {
         tur: NesneTuru,
         beklenen_kimlik: Option<&NesneKimligi>,
     ) -> Sonuc<Self> {
-        let mut bas = [0u8; BASLIK_UZUNLUK];
-        let n = tam_oku(&mut kaynak, &mut bas)?;
-        let baslik = NesneBasligi::ayristir(&bas[..n], tur)?;
-        if let Some(k) = beklenen_kimlik {
-            if *k != baslik.kimlik {
-                return Err(Hata::KimlikTutmuyor);
-            }
-        }
-        let (sifreleyici, baglilik) = nesne_anahtari(alt, tur, &baslik.kimlik, &baslik.tuz);
-        if !bool::from(baglilik.ct_eq(&baslik.baglilik)) {
-            return Err(Hata::Dogrulanamadi);
-        }
+        let (bas, baslik, sifreleyici) = baslik_coz(&mut kaynak, alt, tur, beklenen_kimlik)?;
         let mut akis = DuzAkis {
             kaynak,
             aad: bas,
@@ -628,6 +661,9 @@ pub fn nesne_yaz_bellekten<W: Write>(
     let mut r = icerik;
     nesne_yaz(hedef, alt, tur, kimlik, &u, &mut r, dolgulu)
 }
+
+mod erisim;
+pub use erisim::NesneErisim;
 
 #[cfg(test)]
 mod testler;

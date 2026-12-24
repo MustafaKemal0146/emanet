@@ -29,5 +29,5 @@ pub use anahtar::{AltAnahtarlar, AnaAnahtar, KdfParametreleri, KdfSinirlari, Sif
 pub use hata::{Hata, Sonuc};
 pub use kasa_basligi::KasaBasligi;
 pub use kurtarma::KurtarmaAnahtari;
-pub use nesne::{NesneBasligi, NesneKimligi, NesneOkuyucu, NesneTuru, NesneYazici};
+pub use nesne::{NesneBasligi, NesneErisim, NesneKimligi, NesneOkuyucu, NesneTuru, NesneYazici};
 pub use ustveri::{DizinKaydi, KayitTuru, UstVeri};

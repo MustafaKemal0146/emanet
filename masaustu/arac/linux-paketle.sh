@@ -19,6 +19,8 @@ CIKTI="${CIKTI:-$KOK/cikti}"
 
 derle() {
   cd "$KOK"
+  # AppImage'a ses/video eklentilerini gömen linuxdeploy eklentisi ister; yoksa en sonda anlaşılmaz hata verir.
+  command -v patchelf >/dev/null || { echo "patchelf bulunamadı (Arch: sudo pacman -S patchelf)" >&2; exit 1; }
   echo "==> Komut satırı (statik, musl)"
   rustup target add x86_64-unknown-linux-musl
   cargo build --release --locked --target x86_64-unknown-linux-musl -p emanet-cli
@@ -67,7 +69,9 @@ konteyner() {
       apt-get update
       apt-get install -y --no-install-recommends ca-certificates curl wget file xz-utils git \
         build-essential pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev \
-        libssl-dev patchelf
+        libssl-dev patchelf \
+        gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+        gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-alsa
       curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
       . "$HOME/.cargo/env"
       surum=v22.12.0

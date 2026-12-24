@@ -4,8 +4,8 @@ Bu belge, [TASARIM.md](TASARIM.md) uygulanırken verilen ve tasarım belgesinde 
 toplar. Tasarım belgesiyle çelişen bir şey yoktur; sapma olan yerde gerekçesi yazılıdır. Bir karar
 değişirse önce burası, gerekiyorsa tasarım belgesi güncellenir.
 
-Durum: `emanet-core`, `emanet-vault`, `emanet-platform` ve `emanet-cli` yazıldı. Arayüz (Tauri) ve sanal
-sürücü bu aşamanın dışında.
+Durum: `emanet-core`, `emanet-vault`, `emanet-platform`, `emanet-cli`, arayüzün hizmet katmanı
+(`emanet-uygulama`) ve Tauri kabuğu (`masaustu/`) yazıldı. Sanal sürücü bu aşamanın dışında.
 
 ---
 
@@ -135,7 +135,53 @@ arada çekilebilir. Tasarım:
   Şifre metni (`Sifre`) ve çözülmüş dosya içeriği sıfırlanır, kilitlenmez. `mlockall` kullanılmadı:
   Argon2id belleği varsayılan `RLIMIT_MEMLOCK` sınırını aşar ve bellek ayırma hatasına yol açar.
 
-## 8. Testler
+## 8. Masaüstü hizmet katmanı
+
+Bütün davranış `emanet-uygulama`dadır ve Tauri'siz test edilir; `masaustu/src-tauri/src/main.rs` yalnızca
+köprüdür.
+
+**Eşzamanlılık (`hizmet.rs`).**
+
+- Kasa tek bir kilidin arkasındadır. Bu kilidi bekleyebilecek her Tauri komutu `async`tir ve arka planda
+  çalışır; eşzamanlı komut ana iş parçacığında bekler ve pencereyi dondurur.
+- Ekleme kilidi **dosyalar arasında** bırakır ve bekleyen varsa sıra verir (`std::sync::Mutex` adil
+  değildir). Tek bir dosya yazılırken kilit tutulur: açılış/onarım taraması `.gecici` dosyaları sildiği
+  için yarım nesne varken başka işlem çalışamaz. **Sınır:** çok büyük tek bir dosya eklenirken klasör
+  işlemleri ve yeni dosya açma o dosya bitene kadar bekler; açılmış medya beklemez.
+- İptal ve kilitleme bir bayrakla iletilir; kaynak okuyucu her tamponda bakar, kasa katmanı `.gecici`
+  dosyayı siler. O ana kadar eklenenler kalır (`iptal: true`). Araya kilitleme girdiyse ekleme bunu oturum
+  numarasından anlar; kasa hemen yeniden açılsa bile sürmez. Günlüğe gerçekten eklenen sayı yazılır.
+- Kilitleme tam taramayı, dışa aktarmayı ve anahtar yenilemeyi **kesmez**, bitmelerini bekler.
+- Pencere kapanınca pencere hemen gizlenir, ekleme ve dışa aktarma kesilir (yarım şifresiz dosya silinir),
+  kasa kilitlenir. Kilit 5 saniyede alınamazsa süreç yine de sonlandırılır: anahtarlar süreçle gider, kasa
+  işlemleri kesintiye dayanıklıdır.
+
+**Medya (`medya.rs`).** `medya_ac` dosyayı kasa kilidi altında bir kez açar ve rastgele bir jeton verir;
+okuma sonra kasa kilidini beklemez. En çok 16 medya açık kalır, fazlasında en eskisi kapanır. Okuyucu
+nesnenin anahtarını taşıdığı için kilitleme bütün okuyucuları bırakır; süren okuma en geç bir parça (64 KiB)
+sonra durur. `emanet-medya` protokolü tek aralıklı `Range`, `HEAD` ve 416'yı destekler; bir 206 yanıtı en çok
+4 MiB'tır, `Range`'siz istek 64 MiB'ı aşan dosyada 413 alır (yanıt bellekte kurulur).
+
+- **WebKitGTK özel protokolden medya oynatmaz** (2.54'te denendi): GStreamer tarafı yalnızca bildiği
+  şemaları kabul eder ve `emanet-medya` için kaynak öğesi yoktur; `<video>` hata 4 verir. Linux'ta arayüz
+  `medya_oku` ile parçaları alıp Blob'dan oynatır; ileri sarma ve kare alma çalışır, ama dosyanın tamamı
+  bellekte durur. Protokol Windows (WebView2) içindir.
+
+**Küçük resim (`kucuk_resim.rs`).** PNG, JPEG, GIF, WebP, BMP; en uzun kenar en çok 512. Dosya güvenilmez
+girdidir: en çok 64 MiB dosya, 20.000 piksel kenar, 64 megapiksel ve çözme için 384 MiB. Aynı anda en çok 3
+resim, kasa kilidi dışında çözülür. Önbellek 32 MiB'lık LRU'dur; anahtarı nesnenin başlık özetidir, bu yüzden
+içerik değişince eskir, taşıma ve yeniden adlandırmada geçerli kalır. Kilitlemede silinir; o sırada çözülen
+resim sonucunu bırakamaz. Masaüstü `panic = "unwind"` ile derlenir ki bir çözücü paniği programı düşürmesin.
+
+**Çöp kutusu (`cop.rs`).** Öğe `/.emanet/cop/<16 onaltılık>-<ad>` olarak taşınır; eski yol ve silinme zamanı
+`/.emanet/cop.json`'dadır. Önce dizin yazılır, sonra öğe taşınır (tek onay). Arada kesilirse öğe eski
+yerindedir ve öğesi olmayan dizin kaydı gösterilmez. Dizin kaybolsa da öğeler listede görünür: liste klasörün
+kendisinden kurulur, ad kimlikten okunur, silinme zamanı 0 (bilinmiyor) döner.
+
+**Toplu işlemler.** Taşıma, silme ve çöp işlemleri hata veren öğede durmaz; yapılanı ve yapılamayanı ayrı
+döndürür, günlüğe ikisinin sayısını yazar. Üstü de seçili olan öğe üstüyle birlikte işlenir.
+
+## 9. Testler
 
 | Ne | Nerede | Komut |
 |---|---|---|
@@ -145,6 +191,8 @@ arada çekilebilir. Tasarım:
 | Her yazma adımında kesinti | `crates/emanet-vault/tests/kesinti.rs` | aynı |
 | Rastgele işlem dizileri, modelle karşılaştırma | `crates/emanet-vault/tests/model.rs` | aynı |
 | Depodaki örnek kasa (biçim uyumluluğu) | `crates/emanet-vault/tests/uyumluluk.rs` | aynı |
+| Rastgele erişim: sınır boyutları, kesik/bozuk nesne, ardışık okuyucuyla karşılaştırma | `crates/emanet-core/src/nesne/testler.rs` (`erisim_*`) | `cargo test -p emanet-core` |
+| Hizmet katmanı: iptal, kilitleme, medya, küçük resim, çöp (her adımda kesinti dahil) | `crates/emanet-uygulama/src/testler.rs` | `cargo test -p emanet-uygulama` |
 | Komut satırı uçtan uca | `crates/emanet-cli/tests/cli.rs` | `cargo test -p emanet-cli` |
 | Yazan süreci rastgele anlarda öldürme (USB testinin otomatik benzeri) | `cli.rs`, `usb_testi_oldurme_sonrasi_tutarli` | aynı |
 | Fuzz: kasa başlığı, üst veri ve dizin kayıtları, ham nesne, doğrulanmış düz metin akışı, kurtarma anahtarı | `fuzz/fuzz_targets/` | `cd fuzz && cargo +nightly fuzz run <hedef>` |

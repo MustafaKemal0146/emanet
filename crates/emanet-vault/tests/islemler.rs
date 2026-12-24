@@ -462,3 +462,58 @@ fn gercek_sinirlarla_kurulum() {
     ));
     Kasa::ac(&kl, &sifre(), emanet_vault::Ayarlar::default()).unwrap();
 }
+
+#[test]
+fn rastgele_erisim_ve_surum() {
+    use std::io::{Read, Seek, SeekFrom};
+    for gizle in [false, true] {
+        let tmp = tempfile::tempdir().unwrap();
+        let kl = tmp.path().join("kasa");
+        let mut k = Kasa::kur(&kl, &sifre(), kurulum(false, gizle), ayarlar())
+            .unwrap()
+            .0;
+        k.klasor_olustur("/v").unwrap();
+        let icerik: Vec<u8> = (0..300_000u32).map(|i| (i * 7 % 253) as u8).collect();
+        ekle(&mut k, "/v/film.webm", &icerik);
+        let mut e = k.erisim("/v/film.webm").unwrap();
+        e.seek(SeekFrom::Start(200_000)).unwrap();
+        let mut b = vec![0u8; 70_000];
+        e.read_exact(&mut b).unwrap();
+        assert_eq!(b, icerik[200_000..270_000]);
+
+        // Sürüm taşımada aynı kalır, içerik değişince değişir.
+        let s1 = k.surum("/v/film.webm").unwrap();
+        k.tasi("/v/film.webm", "/f.webm").unwrap();
+        assert_eq!(k.surum("/f.webm").unwrap(), s1);
+        let mut r: &[u8] = &icerik;
+        k.ekle("/f.webm", &mut r, icerik.len() as u64, 1, true)
+            .unwrap();
+        assert_ne!(k.surum("/f.webm").unwrap(), s1);
+
+        assert!(matches!(k.erisim("/v"), Err(KasaHatasi::DosyaDegil(_))));
+        assert!(matches!(k.erisim("/yok"), Err(KasaHatasi::Bulunamadi(_))));
+    }
+}
+
+#[test]
+fn rastgele_erisim_kesik_nesneyi_bildirir() {
+    let tmp = tempfile::tempdir().unwrap();
+    let kl = tmp.path().join("kasa");
+    let mut k = yeni_kasa(&kl);
+    ekle(&mut k, "/x.bin", &vec![5u8; 200_000]);
+    // En büyük nesne dosyadır; tam parça sınırında kes.
+    let mut en_buyuk = (0, std::path::PathBuf::new());
+    for alt in std::fs::read_dir(kl.join("n")).unwrap() {
+        for f in std::fs::read_dir(alt.unwrap().path()).unwrap() {
+            let f = f.unwrap();
+            en_buyuk = en_buyuk.max((f.metadata().unwrap().len(), f.path()));
+        }
+    }
+    let f = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&en_buyuk.1)
+        .unwrap();
+    f.set_len(107 + 2 * (65_536 + 16)).unwrap();
+    drop(f);
+    assert!(matches!(k.erisim("/x.bin"), Err(KasaHatasi::Bozuk(_))));
+}

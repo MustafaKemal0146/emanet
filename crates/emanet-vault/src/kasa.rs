@@ -22,7 +22,7 @@ use emanet_core::nesne::{nesne_yaz, nesne_yaz_bellekten};
 use emanet_core::ustveri::{kayitlari_coz, kayitlari_kodla};
 use emanet_core::{
     AltAnahtarlar, AnaAnahtar, DizinKaydi, KasaBasligi, KayitTuru, KdfParametreleri, KdfSinirlari,
-    KurtarmaAnahtari, NesneKimligi, NesneOkuyucu, NesneTuru, Sifre, UstVeri,
+    KurtarmaAnahtari, NesneErisim, NesneKimligi, NesneOkuyucu, NesneTuru, Sifre, UstVeri,
 };
 use zeroize::Zeroizing;
 
@@ -657,13 +657,46 @@ impl Kasa {
 
     /// Dosya nesnesini açar; kimlik ve başlık özeti dizin kaydıyla denetlenmiş olarak.
     pub fn okuyucu(&self, yol: &str) -> KasaSonuc<NesneOkuyucu<BufReader<File>>> {
-        let (z, _, i) = self.ogeye_zincir(yol)?;
+        self.dosya_nesnesi_ac(&self.dosya_kaydi(yol)?, yol)
+    }
+
+    /// Dosya nesnesini rastgele erişimle açar (video ileri sarma, resim küçültme). Kimlik,
+    /// başlık özeti ve sondan kesilme açılışta denetlenir; her parça okunurken doğrulanır.
+    /// Dönen okuyucu kasadan bağımsızdır: nesnenin kendi anahtarını taşır, kasa kilitlenince
+    /// **çağıran bırakmalıdır**.
+    pub fn erisim(&self, yol: &str) -> KasaSonuc<NesneErisim<File>> {
+        let k = self.dosya_kaydi(yol)?;
+        let f = self.nesne_dosyasi_ac(&k, yol)?;
+        let r = NesneErisim::ac(f, &self.alt, NesneTuru::Dosya, Some(&k.kimlik))
+            .map_err(|h| bozuk(yol, h))?;
+        ozet_denetle(&k, r.baslik().ozet(), yol)?;
+        Ok(r)
+    }
+
+    /// Dosyanın sürüm damgası: içerik her yazıldığında değişir, taşıma ve yeniden
+    /// adlandırmada aynı kalır. Bellekteki önbelleklerin anahtarı olarak kullanılır.
+    pub fn surum(&self, yol: &str) -> KasaSonuc<[u8; 32]> {
+        Ok(self.dosya_kaydi(yol)?.baslik_ozeti)
+    }
+
+    fn dosya_kaydi(&self, yol: &str) -> KasaSonuc<DizinKaydi> {
+        let (mut z, _, i) = self.ogeye_zincir(yol)?;
         let i = i.ok_or_else(|| KasaHatasi::Bulunamadi(yol.to_string()))?;
-        let k = &z.last().expect("zincir").kayitlar[i];
+        let k = z.last_mut().expect("zincir").kayitlar.swap_remove(i);
         if k.tur != KayitTuru::Dosya {
             return Err(KasaHatasi::DosyaDegil(yol.to_string()));
         }
-        self.dosya_nesnesi_ac(k, yol)
+        Ok(k)
+    }
+
+    fn nesne_dosyasi_ac(&self, k: &DizinKaydi, gorunen: &str) -> KasaSonuc<File> {
+        File::open(nesne_yolu(&self.klasor, &k.kimlik)).map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                KasaHatasi::Bozuk(format!("{gorunen}: dosya nesnesi eksik"))
+            } else {
+                e.into()
+            }
+        })
     }
 
     pub(crate) fn dosya_nesnesi_ac(
@@ -671,29 +704,15 @@ impl Kasa {
         k: &DizinKaydi,
         gorunen: &str,
     ) -> KasaSonuc<NesneOkuyucu<BufReader<File>>> {
-        let yol = nesne_yolu(&self.klasor, &k.kimlik);
-        let f = File::open(&yol).map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                KasaHatasi::Bozuk(format!("{gorunen}: dosya nesnesi eksik"))
-            } else {
-                e.into()
-            }
-        })?;
+        let f = self.nesne_dosyasi_ac(k, gorunen)?;
         let r = NesneOkuyucu::ac(
             BufReader::new(f),
             &self.alt,
             NesneTuru::Dosya,
             Some(&k.kimlik),
         )
-        .map_err(|h| match h {
-            emanet_core::Hata::Gc(e) => KasaHatasi::from(e),
-            h => KasaHatasi::Bozuk(format!("{gorunen}: {h}")),
-        })?;
-        if r.baslik().ozet() != k.baslik_ozeti {
-            return Err(KasaHatasi::Bozuk(format!(
-                "{gorunen}: dosya nesnesi kayıtla tutmuyor (değiştirilmiş ya da eski sürüm)"
-            )));
-        }
+        .map_err(|h| bozuk(gorunen, h))?;
+        ozet_denetle(k, r.baslik().ozet(), gorunen)?;
         Ok(r)
     }
 
@@ -1009,6 +1028,15 @@ impl Kasa {
     pub fn kesici_ayarla(&mut self, kesici: Kesici) {
         self.ayarlar.kesici = kesici;
     }
+}
+
+fn ozet_denetle(k: &DizinKaydi, ozet: [u8; 32], gorunen: &str) -> KasaSonuc<()> {
+    if ozet != k.baslik_ozeti {
+        return Err(KasaHatasi::Bozuk(format!(
+            "{gorunen}: dosya nesnesi kayıtla tutmuyor (değiştirilmiş ya da eski sürüm)"
+        )));
+    }
+    Ok(())
 }
 
 fn bozuk(yol: &str, h: emanet_core::Hata) -> KasaHatasi {

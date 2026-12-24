@@ -11,47 +11,60 @@
 #![forbid(unsafe_code)]
 
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
+use emanet_uygulama::medya::MedyaBilgisi;
 use emanet_uygulama::usb::{self, ProgramDurumu, Sistem};
 use emanet_uygulama::{
-    surucu, AcilisOzeti, Durum, EklemeSonucu, Etkinlik, Ilerleme, KasaBilgisi, KurIstegi,
-    KurSonucu, Oge, Seviye, SeviyeTahmini, SifreGucu, Sonuc, TaramaSonucu, Tercihler, Uygulama,
-    UygulamaHatasi,
+    surucu, AcilisOzeti, Cakisma, CopOgesi, Durum, EklemeSonucu, Etkinlik, Hizmet, Ilerleme,
+    KasaBilgisi, KismiSonuc, KurIstegi, KurSonucu, Oge, Seviye, SeviyeTahmini, SifreGucu, Sonuc,
+    TaramaSonucu, Tercihler, Uygulama, UygulamaHatasi,
 };
 use tauri::{AppHandle, Emitter, Manager, State};
 
+/// Medya protokolünün adı (`convertFileSrc(jeton, "emanet-medya")`).
+const MEDYA_PROTOKOLU: &str = "emanet-medya";
+/// Pencere kapanırken süren işin durması için beklenen en uzun süre.
+const KAPANIS_SURESI: Duration = Duration::from_secs(5);
+
 /// Uygulama durumu: tek kasa, tek kilit.
 struct Kabuk {
-    uyg: Arc<Mutex<Uygulama>>,
+    hizmet: Arc<Hizmet>,
     /// Programın çalıştığı klasör (USB'de `Emanet/<sistem>`).
     kaynak: Option<PathBuf>,
+    /// Kapanış başladı mı?
+    kapaniyor: AtomicBool,
 }
 
-fn kilit(u: &Mutex<Uygulama>) -> MutexGuard<'_, Uygulama> {
-    // Bir iş parçacığı panik yaptıysa bile kasa durumu tutarlıdır (işlemler kasa katmanında
-    // atomiktir); kilidi geri alıp devam ederiz.
-    u.lock().unwrap_or_else(|e| e.into_inner())
+/// İşi arka planda çalıştırır. Kasa kilidini bekleyebilecek **her** komut buradan geçer:
+/// eşzamanlı komutlar ana iş parçacığında çalışır ve beklerken pencereyi dondurur.
+async fn hizmette<T, F>(k: &State<'_, Kabuk>, f: F) -> Sonuc<T>
+where
+    T: Send + 'static,
+    F: FnOnce(&Hizmet) -> Sonuc<T> + Send + 'static,
+{
+    let hizmet = Arc::clone(&k.hizmet);
+    tauri::async_runtime::spawn_blocking(move || f(&hizmet))
+        .await
+        .map_err(|e| UygulamaHatasi::yeni("diger", format!("iş parçacığı hatası: {e}")))?
 }
 
-/// Uzun işleri (Argon2id, şifreleme) arayüzü dondurmadan arka planda çalıştırır.
+/// [`hizmette`]; iş süresince kasa kilidi tutulur.
 async fn arkada<T, F>(k: &State<'_, Kabuk>, f: F) -> Sonuc<T>
 where
     T: Send + 'static,
     F: FnOnce(&mut Uygulama) -> Sonuc<T> + Send + 'static,
 {
-    let uyg = Arc::clone(&k.uyg);
-    tauri::async_runtime::spawn_blocking(move || f(&mut kilit(&uyg)))
-        .await
-        .map_err(|e| UygulamaHatasi::yeni("diger", format!("iş parçacığı hatası: {e}")))?
+    hizmette(k, move |h| h.ile(f)).await
 }
 
 // ---- Durum ve kurulum ----
 
 #[tauri::command]
-fn durum(k: State<'_, Kabuk>) -> Durum {
-    kilit(&k.uyg).durum()
+async fn durum(k: State<'_, Kabuk>) -> Sonuc<Durum> {
+    arkada(&k, |u| Ok(u.durum())).await
 }
 
 #[tauri::command]
@@ -82,8 +95,8 @@ fn sifre_gucu(sifre: String) -> SifreGucu {
 }
 
 #[tauri::command]
-fn kasa_sec(k: State<'_, Kabuk>, klasor: String) -> Durum {
-    kilit(&k.uyg).kasa_sec(PathBuf::from(klasor))
+async fn kasa_sec(k: State<'_, Kabuk>, klasor: String) -> Sonuc<Durum> {
+    hizmette(&k, move |h| Ok(h.kasa_sec(PathBuf::from(klasor)))).await
 }
 
 #[tauri::command]
@@ -106,9 +119,14 @@ async fn kurtarma_ile_ac(
     arkada(&k, move |u| u.kurtarma_ile_ac(&anahtar, &yeni_sifre)).await
 }
 
+/// Süren eklemeyi durdurur, medya jetonlarını ve küçük resimleri siler, kasayı kilitler.
 #[tauri::command]
-fn kilitle(k: State<'_, Kabuk>) {
-    kilit(&k.uyg).kilitle();
+async fn kilitle(k: State<'_, Kabuk>) -> Sonuc<()> {
+    hizmette(&k, |h| {
+        h.kilitle();
+        Ok(())
+    })
+    .await
 }
 
 // ---- Okuma ----
@@ -135,18 +153,55 @@ async fn bilgi(k: State<'_, Kabuk>) -> Sonuc<KasaBilgisi> {
 }
 
 #[tauri::command]
-fn gunluk(k: State<'_, Kabuk>) -> Sonuc<Vec<Etkinlik>> {
-    kilit(&k.uyg).gunluk()
+async fn gunluk(k: State<'_, Kabuk>) -> Sonuc<Vec<Etkinlik>> {
+    arkada(&k, |u| u.gunluk()).await
 }
 
 #[tauri::command]
-fn tercihler(k: State<'_, Kabuk>) -> Tercihler {
-    kilit(&k.uyg).tercihler()
+async fn tercihler(k: State<'_, Kabuk>) -> Sonuc<Tercihler> {
+    arkada(&k, |u| Ok(u.tercihler())).await
 }
 
 #[tauri::command]
 async fn tercihleri_ayarla(k: State<'_, Kabuk>, tercihler: Tercihler) -> Sonuc<Tercihler> {
     arkada(&k, move |u| u.tercihleri_ayarla(tercihler)).await
+}
+
+/// Resmin küçültülmüş hâli (JPEG ya da PNG); yalnızca bellekte üretilir ve saklanır.
+#[tauri::command]
+async fn kucuk_resim(k: State<'_, Kabuk>, yol: String, kenar: u32) -> Sonuc<tauri::ipc::Response> {
+    hizmette(&k, move |h| {
+        h.kucuk_resim(&yol, kenar).map(tauri::ipc::Response::new)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn medya_ac(k: State<'_, Kabuk>, yol: String) -> Sonuc<MedyaBilgisi> {
+    hizmette(&k, move |h| h.medya_ac(&yol)).await
+}
+
+#[tauri::command]
+async fn medya_oku(
+    k: State<'_, Kabuk>,
+    jeton: String,
+    bas: u64,
+    uzunluk: u64,
+) -> Sonuc<tauri::ipc::Response> {
+    hizmette(&k, move |h| {
+        h.medya_oku(&jeton, bas, uzunluk)
+            .map(tauri::ipc::Response::new)
+    })
+    .await
+}
+
+#[tauri::command]
+async fn medya_kapat(k: State<'_, Kabuk>, jeton: String) -> Sonuc<()> {
+    hizmette(&k, move |h| {
+        h.medya_kapat(&jeton);
+        Ok(())
+    })
+    .await
 }
 
 // ---- Yazma ----
@@ -157,15 +212,21 @@ async fn ekle(
     k: State<'_, Kabuk>,
     hedef: String,
     kaynaklar: Vec<String>,
-    ustune_yaz: bool,
+    cakisma: Cakisma,
 ) -> Sonuc<EklemeSonucu> {
     let kaynaklar: Vec<PathBuf> = kaynaklar.into_iter().map(PathBuf::from).collect();
-    arkada(&k, move |u| {
-        u.ekle(&hedef, &kaynaklar, ustune_yaz, &mut |i: &Ilerleme| {
+    hizmette(&k, move |h| {
+        h.ekle(&hedef, &kaynaklar, cakisma, &mut |i: &Ilerleme| {
             let _ = uygulama.emit("ekleme-ilerleme", i);
         })
     })
     .await
+}
+
+/// Süren eklemeyi durdurur; o ana kadar eklenenler kalır. Yalnızca bir bayrak yazar.
+#[tauri::command]
+fn ekleme_iptal(k: State<'_, Kabuk>) {
+    k.hizmet.ekleme_iptal();
 }
 
 #[tauri::command]
@@ -184,13 +245,41 @@ async fn yeniden_adlandir(k: State<'_, Kabuk>, yol: String, ad: String) -> Sonuc
 }
 
 #[tauri::command]
-async fn tasi(k: State<'_, Kabuk>, yollar: Vec<String>, hedef: String) -> Sonuc<Vec<String>> {
+async fn tasi(k: State<'_, Kabuk>, yollar: Vec<String>, hedef: String) -> Sonuc<KismiSonuc> {
     arkada(&k, move |u| u.tasi(&yollar, &hedef)).await
 }
 
+/// Kalıcı silme.
 #[tauri::command]
-async fn sil(k: State<'_, Kabuk>, yollar: Vec<String>) -> Sonuc<usize> {
+async fn sil(k: State<'_, Kabuk>, yollar: Vec<String>) -> Sonuc<KismiSonuc> {
     arkada(&k, move |u| u.sil(&yollar)).await
+}
+
+// ---- Çöp kutusu ----
+
+#[tauri::command]
+async fn cope_at(k: State<'_, Kabuk>, yollar: Vec<String>) -> Sonuc<KismiSonuc> {
+    arkada(&k, move |u| u.cope_at(&yollar)).await
+}
+
+#[tauri::command]
+async fn cop_listesi(k: State<'_, Kabuk>) -> Sonuc<Vec<CopOgesi>> {
+    arkada(&k, |u| u.cop_listesi()).await
+}
+
+#[tauri::command]
+async fn copten_geri_al(k: State<'_, Kabuk>, idler: Vec<String>) -> Sonuc<KismiSonuc> {
+    arkada(&k, move |u| u.copten_geri_al(&idler)).await
+}
+
+#[tauri::command]
+async fn copten_sil(k: State<'_, Kabuk>, idler: Vec<String>) -> Sonuc<()> {
+    arkada(&k, move |u| u.copten_sil(&idler)).await
+}
+
+#[tauri::command]
+async fn copu_bosalt(k: State<'_, Kabuk>) -> Sonuc<usize> {
+    arkada(&k, |u| u.copu_bosalt()).await
 }
 
 // ---- Bakım ve güvenlik ----
@@ -238,8 +327,12 @@ async fn kurtarma_kaydet(k: State<'_, Kabuk>, hedef: String) -> Sonuc<()> {
 }
 
 #[tauri::command]
-fn kurtarma_unut(k: State<'_, Kabuk>) {
-    kilit(&k.uyg).kurtarma_unut();
+async fn kurtarma_unut(k: State<'_, Kabuk>) -> Sonuc<()> {
+    arkada(&k, |u| {
+        u.kurtarma_unut();
+        Ok(())
+    })
+    .await
 }
 
 /// Eksik sistemin programlarını USB'ye kopyalar (bu paket o sistemin programlarını taşıyorsa).
@@ -282,16 +375,54 @@ fn sistem() -> &'static str {
     emanet_uygulama::sistem_adi()
 }
 
-/// USB çekilirse kasayı hemen kilitler (anahtarlar bellekten silinir) ve arayüze haber verir.
-fn usb_bekcisi(uygulama: AppHandle, uyg: Arc<Mutex<Uygulama>>) {
+/// USB çekilirse kasayı hemen kilitler (anahtarlar, medya okuyucuları ve küçük resimler
+/// bellekten silinir) ve arayüze haber verir.
+fn usb_bekcisi(uygulama: AppHandle, hizmet: Arc<Hizmet>) {
     std::thread::spawn(move || loop {
         std::thread::sleep(Duration::from_millis(800));
-        // Uzun bir işlem kilidi tutuyorsa beklemeyiz: o işlem USB yoksa zaten hata verir.
-        let Ok(mut u) = uyg.try_lock() else { continue };
-        if u.acik() && !u.kasa_erisilebilir() {
-            u.zorla_kilitle();
-            drop(u);
+        if hizmet.usb_denetle() {
             let _ = uygulama.emit("kasa-cikarildi", ());
+        }
+    });
+}
+
+/// `emanet-medya` protokolü: istek ana iş parçacığında gelir, okuma arka planda yapılır.
+fn medya_istegi(
+    hizmet: Arc<Hizmet>,
+    istek: tauri::http::Request<Vec<u8>>,
+    yanitlayici: tauri::UriSchemeResponder,
+) {
+    tauri::async_runtime::spawn_blocking(move || {
+        let aralik = istek
+            .headers()
+            .get(tauri::http::header::RANGE)
+            .and_then(|b| b.to_str().ok());
+        let y = hizmet.medya_yaniti(istek.method().as_str(), istek.uri().path(), aralik);
+        let mut kurucu = tauri::http::Response::builder().status(y.durum);
+        for (ad, deger) in &y.basliklar {
+            kurucu = kurucu.header(*ad, deger);
+        }
+        // Başlıkların hepsi sabit metin ya da sayıdır; kurulamazsa boş yanıt gider.
+        yanitlayici.respond(kurucu.body(y.govde).unwrap_or_default());
+    });
+}
+
+/// Pencere kapanırken: pencere hemen gizlenir, süren iş durdurulur, anahtarlar silinir, program
+/// biter. İş sürede durmazsa da program sonlandırılır: anahtarlar süreçle birlikte gider, kasa
+/// işlemleri kesintiye dayanıklıdır (yarım kalan bir sonraki açılışta çözülür).
+fn kapanisi_baslat(pencere: &tauri::Window) {
+    let k = pencere.state::<Kabuk>();
+    if k.kapaniyor.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    let _ = pencere.hide();
+    let hizmet = Arc::clone(&k.hizmet);
+    let uygulama = pencere.app_handle().clone();
+    std::thread::spawn(move || {
+        if hizmet.kapat(KAPANIS_SURESI) {
+            uygulama.exit(0);
+        } else {
+            std::process::exit(0);
         }
     });
 }
@@ -327,16 +458,21 @@ fn main() {
     if let Some(k) = kasa {
         uyg.kasa_sec(k);
     }
-    let uyg = Arc::new(Mutex::new(uyg));
+    let hizmet = Arc::new(Hizmet::yeni(uyg));
+    let medya_hizmeti = Arc::clone(&hizmet);
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(Kabuk {
-            uyg: Arc::clone(&uyg),
+            hizmet: Arc::clone(&hizmet),
             kaynak,
+            kapaniyor: AtomicBool::new(false),
+        })
+        .register_asynchronous_uri_scheme_protocol(MEDYA_PROTOKOLU, move |_, istek, yanitlayici| {
+            medya_istegi(Arc::clone(&medya_hizmeti), istek, yanitlayici);
         })
         .setup(move |app| {
-            usb_bekcisi(app.handle().clone(), Arc::clone(&uyg));
+            usb_bekcisi(app.handle().clone(), Arc::clone(&hizmet));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -352,16 +488,26 @@ fn main() {
             kilitle,
             agac,
             onizle,
+            kucuk_resim,
+            medya_ac,
+            medya_oku,
+            medya_kapat,
             bilgi,
             gunluk,
             tercihler,
             tercihleri_ayarla,
             ekle,
+            ekleme_iptal,
             disa_aktar,
             klasor_olustur,
             yeniden_adlandir,
             tasi,
             sil,
+            cope_at,
+            cop_listesi,
+            copten_geri_al,
+            copten_sil,
+            copu_bosalt,
             butunluk,
             sifre_degistir,
             seviye_degistir,
@@ -374,16 +520,18 @@ fn main() {
             program_ekle,
             sistem,
         ])
-        .on_window_event(|pencere, olay| {
-            if let tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed = olay
-            {
-                // Pencere kapanırken anahtarlar bellekten silinir.
+        .on_window_event(|pencere, olay| match olay {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                api.prevent_close();
+                kapanisi_baslat(pencere);
+            }
+            tauri::WindowEvent::Destroyed => {
+                // Pencere istek gelmeden yok edildiyse program zaten bitiyor.
                 if let Some(k) = pencere.try_state::<Kabuk>() {
-                    if let Ok(mut u) = k.uyg.try_lock() {
-                        u.kilitle();
-                    }
+                    k.hizmet.kapat(Duration::from_secs(2));
                 }
             }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("Emanet başlatılamadı");
