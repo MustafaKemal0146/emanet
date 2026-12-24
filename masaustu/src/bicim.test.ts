@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anahtarTemiz, boyut, gun, kisaSure, sure, turu, ust, zaman } from "./bicim";
+import { anahtarTemiz, boyut, gun, kisaSure, kucuk, oynatmaSuresi, sure, turu, ust, zaman } from "./bicim";
 
 describe("biçimler", () => {
   it("boyut", () => {
@@ -28,12 +28,27 @@ describe("biçimler", () => {
     expect(kisaSure(0.42)).toBe("~0,4 sn");
     expect(kisaSure(12.4)).toBe("~12 sn");
   });
+  it("oynatma süresi", () => {
+    expect(oynatmaSuresi(0)).toBe("0:00");
+    expect(oynatmaSuresi(75.9)).toBe("1:15");
+    expect(oynatmaSuresi(3661)).toBe("1:01:01");
+    expect(oynatmaSuresi(Infinity)).toBe("–:––");
+    expect(oynatmaSuresi(NaN)).toBe("–:––");
+  });
   it("tür", () => {
     expect(turu("a.PDF")).toBe("pdf");
     expect(turu("foto.jpeg")).toBe("jpg");
+    expect(turu("TATIL.GIF")).toBe("gif");
+    expect(turu("ARSIV.ZIP")).toBe("zip");
+    expect(turu("Film.AVI")).toBe("avi");
     expect(turu("README")).toBe("bin");
     expect(turu(".gizli")).toBe("bin");
     expect(turu("x.exe")).toBe("bin");
+  });
+  it("aramada I, ı, İ ve i birdir", () => {
+    expect(kucuk("IMG_10")).toBe(kucuk("img_10"));
+    expect(kucuk("İSTANBUL")).toBe("istanbul");
+    expect(kucuk("Şırnak")).toBe(kucuk("ŞIRNAK"));
   });
   it("yol ve anahtar", () => {
     expect(ust("/a/b")).toBe("/a");

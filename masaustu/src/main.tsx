@@ -10,4 +10,11 @@ import "./ekran/maket.css";
 import "./ekran/ek.css";
 import { Uygulama } from "./ekran/Uygulama";
 
-createRoot(document.getElementById("kok")!).render(<Uygulama />);
+const ciz = () => createRoot(document.getElementById("kok")!).render(<Uygulama />);
+
+// Tarayıcıda deneme için sahte arka uç (?sahte). Üretim derlemesinde bu dal tümüyle düşer.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("sahte")) {
+  void import("./gelistirme/sahte").then((m) => { m.sahteKur(); ciz(); });
+} else {
+  ciz();
+}

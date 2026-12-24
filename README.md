@@ -91,10 +91,16 @@ eksik olanı eklemek de mümkün. Kurtarma anahtarını yazdırabilir, panoya ko
 "Kaydet" penceresiyle istediğin yere dosya olarak kaydedebilirsin.
 
 ### 📂 Dosya ekle, aç, dışa aktar
-Dosyaları pencereye sürükle bırak; Emanet onları parça parça şifreleyip kasaya koyar. Metin, resim ve PDF
-dosyalarını **uygulamanın içinde** açarsın: çözülen içerik yalnızca bellekte durur, bilgisayarın diskine ya da
-geçici klasörüne yazılmaz. Başka türleri (örneğin Word dosyası) açmak için dışa aktarırsın; Emanet o zaman
+Dosyaları pencereye sürükle bırak; Emanet onları parça parça şifreleyip kasaya koyar. Metin, resim, PDF, video
+ve ses dosyalarını **uygulamanın içinde** açarsın: çözülen içerik yalnızca bellekte durur, bilgisayarın diskine
+ya da geçici klasörüne yazılmaz. Başka türleri (örneğin Word dosyası) açmak için dışa aktarırsın; Emanet o zaman
 dosyanın bilgisayara şifresiz kaydedileceğini açıkça söyler.
+
+### 🗂️ Dosya yöneticisi gibi
+Resim ve videoların küçük resimlerini görürsün; Ctrl ve Shift ile çoklu seçer, sürükleyerek taşır, klavyeyle
+gezersin (Enter aç, F2 yeniden adlandır, Delete çöpe at). Çöp kutusu da kasanın içinde ve şifrelidir; silineni
+geri alabilirsin. Linux'ta videolar oynatılırken belleğe alındığı için uygulama içinde en çok 512 MB'lık dosya
+oynar; hangi video biçimlerinin açılacağı da sistemdeki çözücülere (codec) bağlıdır.
 
 ### 🐧 Linux ve 🪟 Windows
 Kasa biçimi iki sistemde birebir aynıdır. USB exFAT biçimindeyse ikisinde de hiçbir şey kurmadan okunur ve
@@ -312,9 +318,11 @@ cargo build --release --target x86_64-unknown-linux-musl -p emanet-cli
 
 ```bash
 # Arch
-sudo pacman -S --needed webkit2gtk-4.1 gtk3 librsvg base-devel
+sudo pacman -S --needed webkit2gtk-4.1 gtk3 librsvg base-devel patchelf
 # Ubuntu / Debian
-sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev
+sudo apt install libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+# AppImage'a gömülen ses/video çözücüleri (Ubuntu / Debian)
+sudo apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-libav gstreamer1.0-pulseaudio gstreamer1.0-alsa
 ```
 
 Sonra (Windows'ta da aynı komutlar; WebView2 Windows 11'de hazır gelir, güncel Windows 10'da da çoğunlukla kuruludur):

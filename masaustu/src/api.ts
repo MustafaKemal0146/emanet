@@ -3,7 +3,7 @@
 // Rust komutlarının türlü sarmalayıcıları. Şifreleme JavaScript'te yapılmaz; burada yalnızca
 // komut çağrılır. Şifreler Rust'a gider ve orada kilitli bellekte işlenir.
 
-import { invoke } from "@tauri-apps/api/core";
+import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 export type Seviye = "standart" | "yuksek" | "cokyuksek";
 export type Sistem = "windows" | "linux";
@@ -22,7 +22,13 @@ export interface KasaBilgisi { kasa_yolu: string; kimlik: string; kdf_bellek_mib
 export interface Etkinlik { zaman: number; tur: string; ileti: string; sistem: string }
 export interface Tercihler { otomatik_kilit_dk: number; uykuda_kilitle: boolean; uzanti_goster: boolean; aktarma_uyarisi: boolean; tema: string; sifre_tarihi: number | null; kurtarma_tarihi: number | null; son_tarama: number | null; son_tam_tarama: number | null }
 export interface Ilerleme { dosya: string; sira: number; adet: number; yapilan: number; toplam: number }
-export interface EklemeSonucu { eklenen: string[]; atlanan: string[]; hatali: [string, string][] }
+export interface EklemeSonucu { eklenen: string[]; atlanan: string[]; hatali: [string, string][]; iptal?: boolean }
+/** Aynı adda dosya varken eklemenin davranışı; "ikisi" yeni dosyaya "ad (2)" adını verir. */
+export type Cakisma = "atla" | "degistir" | "ikisi";
+/** Toplu işlem tek hatada durmaz; yapılanlar ve yapılamayanlar (yol, neden) ayrı döner. */
+export interface KismiSonuc { tamam: string[]; hatali: [string, string][] }
+export interface CopOgesi { id: string; ad: string; eski_yol: string; klasor: boolean; boyut: number; silinme: number }
+export interface AcikMedya { jeton: string; mime: string; boyut: number }
 export interface TaramaSonucu { tam: boolean; dogrulanan: number; bozuk: [string, string][]; cift: string[]; geri_eklenen: string[] }
 
 /** Komut hatasını her zaman `Hata` biçimine getirir. */
@@ -48,12 +54,25 @@ export const api = {
   gunluk: () => invoke<Etkinlik[]>("gunluk"),
   tercihler: () => invoke<Tercihler>("tercihler"),
   tercihleriAyarla: (tercihler: Tercihler) => invoke<Tercihler>("tercihleri_ayarla", { tercihler }),
-  ekle: (hedef: string, kaynaklar: string[], ustuneYaz: boolean) => invoke<EklemeSonucu>("ekle", { hedef, kaynaklar, ustuneYaz }),
+  ekle: (hedef: string, kaynaklar: string[], cakisma: Cakisma) => invoke<EklemeSonucu>("ekle", { hedef, kaynaklar, cakisma }),
+  eklemeIptal: () => invoke<void>("ekleme_iptal"),
   disaAktar: (yollar: string[], hedef: string) => invoke<string[]>("disa_aktar", { yollar, hedef }),
   klasorOlustur: (ust: string, ad: string) => invoke<string>("klasor_olustur", { ust, ad }),
   yenidenAdlandir: (yol: string, ad: string) => invoke<string>("yeniden_adlandir", { yol, ad }),
-  tasi: (yollar: string[], hedef: string) => invoke<string[]>("tasi", { yollar, hedef }),
-  sil: (yollar: string[]) => invoke<number>("sil", { yollar }),
+  tasi: (yollar: string[], hedef: string) => invoke<KismiSonuc>("tasi", { yollar, hedef }),
+  /** Kalıcı siler; çöp kutusuna atmak için `copeAt`. */
+  sil: (yollar: string[]) => invoke<KismiSonuc>("sil", { yollar }),
+  copeAt: (yollar: string[]) => invoke<KismiSonuc>("cope_at", { yollar }),
+  copListesi: () => invoke<CopOgesi[]>("cop_listesi"),
+  coptenGeriAl: (idler: string[]) => invoke<KismiSonuc>("copten_geri_al", { idler }),
+  coptenSil: (idler: string[]) => invoke<void>("copten_sil", { idler }),
+  copuBosalt: () => invoke<number>("copu_bosalt"),
+  kucukResim: (yol: string, kenar: number) => invoke<ArrayBuffer>("kucuk_resim", { yol, kenar }),
+  medyaAc: (yol: string) => invoke<AcikMedya>("medya_ac", { yol }),
+  medyaOku: (jeton: string, bas: number, uzunluk: number) => invoke<ArrayBuffer>("medya_oku", { jeton, bas, uzunluk }),
+  medyaKapat: (jeton: string) => invoke<void>("medya_kapat", { jeton }),
+  /** Çözülmüş medyayı parça parça veren özel protokolün adresi; ağa çıkmaz. */
+  medyaAdresi: (jeton: string) => convertFileSrc(jeton, "emanet-medya"),
   butunluk: (tam: boolean) => invoke<TaramaSonucu>("butunluk", { tam }),
   sifreDegistir: (eski: string, yeni: string) => invoke<void>("sifre_degistir", { eski, yeni }),
   seviyeDegistir: (sifre: string, seviye: Seviye) => invoke<void>("seviye_degistir", { sifre, seviye }),

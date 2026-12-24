@@ -18,7 +18,7 @@ button,input,select{font:inherit}
 .ib{all:unset;box-sizing:border-box;width:36px;height:36px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;color:#26364D;cursor:pointer;border:1px solid #D8E3F3;background:#fff}
 .ib:hover:not(:disabled){background:#EEF4FE;color:#1D5BD8;border-color:#9DB8E3}
 .ibd:hover:not(:disabled){background:#FDECEC;color:#A61B1B;border-color:#F0B8B3}
-.b:focus-visible,.ib:focus-visible,.nav:focus-visible,.mk:focus-visible,.chip:focus-visible,.fname:focus-visible,.tg:focus-visible,.tree:focus-visible,.mi:focus-visible,.crumb:focus-visible,.seg button:focus-visible,.gcard:focus-visible,.lnk:focus-visible{outline:2px solid #1D5BD8;outline-offset:2px}
+.b:focus-visible,.ib:focus-visible,.nav:focus-visible,.mk:focus-visible,.chip:focus-visible,.tg:focus-visible,.tree:focus-visible,.mi:focus-visible,.crumb:focus-visible,.seg button:focus-visible,.lnk:focus-visible{outline:2px solid #1D5BD8;outline-offset:2px}
 .in{height:40px;box-sizing:border-box;width:100%;padding:0 12px;border:1px solid #BFD0EA;border-radius:8px;background:#fff;color:#0B1B33;font-size:14px}
 .in:focus{border-color:#1D5BD8;outline:none;box-shadow:0 0 0 3px #C7DAFD}
 .lbl{display:block;font-size:13px;font-weight:500;color:#26364D;margin-bottom:6px}
@@ -30,12 +30,7 @@ button,input,select{font:inherit}
 .mk{all:unset;cursor:pointer;padding:6px 9px;border-radius:6px;font-size:13px;color:#26364D}.mk:hover{background:#C3D5F2}
 .chip{all:unset;box-sizing:border-box;cursor:pointer;height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;border:1px solid #D8E3F3}
 .lnk{all:unset;cursor:pointer;color:#1D5BD8;font-size:13px;font-weight:500}.lnk:hover{text-decoration:underline}
-.frow{display:grid;grid-template-columns:36px minmax(0,1fr);align-items:center;border-bottom:1px solid #EDF2FA;transition:background-color .1s}
-.frow:hover{background:#F2F7FF}
-.fname{all:unset;box-sizing:border-box;cursor:default;display:grid;grid-template-columns:minmax(0,1fr) 70px 74px 96px;gap:10px;align-items:center;min-height:44px;padding-right:16px;font-size:13px}
 .cb{width:16px;height:16px;margin:0 0 0 14px;accent-color:#1D5BD8;cursor:pointer}
-.gcard{all:unset;box-sizing:border-box;cursor:default;display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;padding:18px 10px 14px;border-radius:10px;border:1px solid #D8E3F3;background:#fff;text-align:center;transition:border-color .12s,box-shadow .12s}
-.gcard:hover{border-color:#9DB8E3;box-shadow:0 4px 14px rgba(10,31,68,.08)}
 .tree{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding-right:10px;border-radius:7px;font-size:13px}
 .tree:hover{background:#E9F1FE}
 .crumb{all:unset;cursor:pointer;font-size:14px;color:#44546B;padding:2px 4px;border-radius:4px}.crumb:hover{background:#E3EDFF;color:#1D5BD8}

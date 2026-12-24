@@ -3,7 +3,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """Onaylı maketin şablonunu (maket/sablon.html) React bileşenine çevirir.
 
-Şablon sözdizimi: {{ yol }} yerleştirme, <sc-if value>, <sc-for list as>. Çıktı:
+Şablon sözdizimi: {{ yol }} yerleştirme, {{ yol ? 'a' : 'b' }} koşullu değer (dallar: tek
+tırnaklı dize, sayı, yol ya da undefined), <sc-if value>, <sc-for list as> ve <sc-yuva ad>
+bileşen yuvası. Yuvanın yerine görünüm modelindeki hazır React öğesi (v.<ad>) konur; böylece
+elle yazılan bileşenler (ör. src/ekran/dosyalar) üretilen dosyaya dokunmadan yerleşir. Çıktı:
 src/ekran/Gorunum.tsx (görünüm, `v` görünüm modelinden okur) ve src/ekran/maket.css
 (helmet içindeki stil). Yazı tipleri yerel paketlerden gelir; Google Fonts bağlantısı atılır.
 
@@ -34,7 +37,9 @@ ADLAR = {
     "stroke-opacity": "strokeOpacity", "fill-opacity": "fillOpacity",
 }
 ATILAN = {"hint-placeholder-val", "hint-placeholder-count", "xmlns:xlink"}
-IFADE = re.compile(r"\{\{\s*([A-Za-z_$][\w$]*(?:\.[\w$]+)*)\s*\}\}")
+YOL = r"[A-Za-z_$][\w$]*(?:\.[\w$]+)*"
+DAL = rf"'[^']*'|-?\d+(?:\.\d+)?|{YOL}"
+IFADE = re.compile(rf"\{{\{{\s*({YOL})(?:\s*\?\s*({DAL})\s*:\s*({DAL}))?\s*\}}\}}")
 ETIKET = re.compile(r"<(/?)([a-zA-Z][\w-]*)((?:\s+[^\s=>/]+(?:\s*=\s*\"[^\"]*\")?)*)\s*(/?)>", re.S)
 OZNITELIK = re.compile(r"([^\s=>/]+)(?:\s*=\s*\"([^\"]*)\")?", re.S)
 
@@ -79,23 +84,39 @@ def ayristir(metin):
     return kok
 
 
-def ifade(yol, dongu):
+def yol_ifadesi(yol, dongu):
     kok = yol.split(".")[0]
     return yol if kok in dongu else f"v.{yol}"
+
+
+def dal_ifadesi(dal, dongu):
+    if dal.startswith("'"):
+        return json.dumps(html.unescape(dal[1:-1]), ensure_ascii=False)
+    if dal == "undefined" or re.fullmatch(r"-?\d+(\.\d+)?", dal):
+        return dal
+    return yol_ifadesi(dal, dongu)
+
+
+def ifade(m, dongu):
+    """IFADE eşleşmesi → JavaScript ifadesi."""
+    kosul = yol_ifadesi(m.group(1), dongu)
+    if m.group(2) is None:
+        return kosul
+    return f"{kosul} ? {dal_ifadesi(m.group(2), dongu)} : {dal_ifadesi(m.group(3), dongu)}"
 
 
 def sablon_degeri(deger, dongu):
     """Öznitelik değeri: tamamen {{x}} ise ifade, karışıksa şablon dizesi."""
     tam = IFADE.fullmatch(deger.strip())
     if tam:
-        return ifade(tam.group(1), dongu), True
+        return ifade(tam, dongu), True
     if not IFADE.search(deger):
         return json.dumps(html.unescape(deger), ensure_ascii=False), False
     parcalar = []
     son = 0
     for m in IFADE.finditer(deger):
         parcalar.append(html.unescape(deger[son:m.start()]).replace("\\", "\\\\").replace("`", "\\`").replace("${", "\\${"))
-        parcalar.append("${" + ifade(m.group(1), dongu) + "}")
+        parcalar.append("${" + ifade(m, dongu) + "}")
         son = m.end()
     parcalar.append(html.unescape(deger[son:]).replace("\\", "\\\\").replace("`", "\\`"))
     return "`" + "".join(parcalar) + "`", True
@@ -133,7 +154,7 @@ def metin_parcalari(metin, dongu):
     for m in IFADE.finditer(metin):
         if m.start() > son:
             cikti.append("{" + json.dumps(html.unescape(metin[son:m.start()]), ensure_ascii=False) + "}")
-        cikti.append("{" + ifade(m.group(1), dongu) + "}")
+        cikti.append("{" + ifade(m, dongu) + "}")
         son = m.end()
     if son < len(metin):
         cikti.append("{" + json.dumps(html.unescape(metin[son:]), ensure_ascii=False) + "}")
@@ -159,6 +180,11 @@ def cevir(d, dongu, ust_bosluksuz, girinti):
         ic = "".join(cevir(c, dongu | {degisken}, ust_bosluksuz, girinti + 2) for c in d.cocuk)
         return (f"{g}{{({liste} || []).map(({degisken}: any, {sayac}: number) => (\n"
                 f"{g}  <Fragment key={{{sayac}}}>\n{ic}{g}  </Fragment>\n{g}))}}\n")
+    if d.ad == "sc-yuva":
+        ad = oz.get("ad") or ""
+        if not re.fullmatch(YOL, ad):
+            sys.exit(f"geçersiz yuva adı: {ad!r}")
+        return f"{g}{{{yol_ifadesi(ad, dongu)}}}\n"
     parcalar = [d.ad]
     adlar = set(a for a, _ in d.oz)
     for a, deger in d.oz:
