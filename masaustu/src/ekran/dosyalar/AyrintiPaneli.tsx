@@ -6,7 +6,7 @@ import { boyut, gun, ICERIDE, SIMGE, TUR } from "../../bicim";
 import { Simge } from "../ortak/Simge";
 import { klasorAdi, konumMetni, type KasaDizini, type Kalem } from "./dizin";
 import { KucukResim } from "./KucukResim";
-import { kucukResimOlur } from "./kucukResim";
+import { kucukResimOlur } from "./resimYukleyici";
 
 interface Ozellik {
   secilen: Kalem[];

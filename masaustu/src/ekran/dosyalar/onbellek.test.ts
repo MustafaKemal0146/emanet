@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IsKuyrugu, SinirliOnbellek } from "./onbellek";
 import { hataSonrasi } from "./medya";
-import { kenarSec } from "./kucukResim";
+import { kenarSec } from "./resimYukleyici";
 
 const bekle = () => new Promise((r) => setTimeout(r, 0));
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { CINS, SIMGE } from "../../bicim";
 import { Simge } from "../ortak/Simge";
 import type { Kalem } from "./dizin";
-import { hazirKucukResim, kenarSec, kucukResimIste, kucukResimOlur } from "./kucukResim";
+import { hazirKucukResim, kenarSec, kucukResimIste, kucukResimOlur } from "./resimYukleyici";
 
 export function KucukResim({ kalem, boyut, simge = "ic28" }: { kalem: Kalem; boyut: number; simge?: string }) {
   const kutu = useRef<HTMLSpanElement>(null);

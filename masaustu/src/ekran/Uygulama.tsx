@@ -22,7 +22,7 @@ import { KasaDizini, konumMetni } from "./dosyalar/dizin";
 import { DosyaEkrani } from "./dosyalar/DosyaEkrani";
 import { gecmisiOnar, geri, geriVar, git, ILK_GECMIS, ileri, ileriVar, simdiki, type Gecmis } from "./dosyalar/gezinme";
 import { cakisanKaynaklar } from "./dosyalar/islemler";
-import { kucukResimleriBirak } from "./dosyalar/kucukResim";
+import { kucukResimleriBirak } from "./dosyalar/resimYukleyici";
 import { protokolBildir } from "./dosyalar/medya";
 import { CakismaPenceresi } from "./dosyalar/Pencereler";
 import type { Bildirim, DosyaEylemleri, Gorunus, KuyrukSatiri } from "./dosyalar/turler";
